@@ -71,7 +71,10 @@ const { TextArea } = Input;
 // 3D Procedural Mesh Preview for CAD Tab
 function SimpleCADViewer({ domain }: { domain: string }) {
     return (
-        <Canvas camera={{ position: [0, 2, 5], fov: 45 }}>
+        <Canvas
+            camera={{ position: [0, 2, 5], fov: 45 }}
+            style={{ width: '100%', height: '100%', display: 'block' }}
+        >
             <ambientLight intensity={0.8} />
             <directionalLight position={[5, 10, 5]} intensity={1.5} />
             <OrbitControls autoRotate autoRotateSpeed={1.5} enableZoom={true} />
