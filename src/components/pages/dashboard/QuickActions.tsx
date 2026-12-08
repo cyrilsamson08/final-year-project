@@ -1,81 +1,89 @@
 // ============================================
-// Quick Actions Component
+// Quick Actions Component — Enterprise Shortcuts
 // ============================================
 import { Card, Typography, Button } from 'antd';
 import { useTheme } from '@contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import {
     PlusOutlined,
-    UploadOutlined,
+    ExperimentOutlined,
     RobotOutlined,
     BoxPlotOutlined,
     PlayCircleOutlined,
-    FileProtectOutlined,
+    SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 
 export default function QuickActions() {
     const { isDark } = useTheme();
     const navigate = useNavigate();
 
     const actions = [
-        { title: 'New Project', icon: <PlusOutlined />, color: '#1677ff', path: '/app/projects/new' },
-        { title: 'Upload Image', icon: <UploadOutlined />, color: '#722ed1', path: '/app/projects' }, // Mocking upload for now
-        { title: 'Run Analysis', icon: <RobotOutlined />, color: '#13c2c2', path: '/app/analysis' },
-        { title: 'Generate CAD', icon: <BoxPlotOutlined />, color: '#fa8c16', path: '/app/cad' },
-        { title: 'Simulation', icon: <PlayCircleOutlined />, color: '#52c41a', path: '/app/simulation' },
-        { title: 'Certificate', icon: <FileProtectOutlined />, color: '#eb2f96', path: '/app/certificates' },
+        { title: 'New Project', icon: <PlusOutlined />, color: '#2563eb', path: '/app/projects/new' },
+        { title: 'AI Workspace', icon: <RobotOutlined />, color: '#0284c7', path: '/app/analysis' },
+        { title: 'Engineering R&D', icon: <ExperimentOutlined />, color: '#6366f1', path: '/app/engineering' },
+        { title: '3D CAD Viewer', icon: <BoxPlotOutlined />, color: '#f59e0b', path: '/app/cad' },
+        { title: 'FEA Simulation', icon: <PlayCircleOutlined />, color: '#10b981', path: '/app/simulation' },
+        { title: 'Certificates', icon: <SafetyCertificateOutlined />, color: '#ec4899', path: '/app/certificates' },
     ];
 
     return (
         <Card
             bordered={false}
             style={{
-                borderRadius: 16,
-                background: isDark ? '#1f1f1f' : '#ffffff',
-                boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.05)',
-                height: '100%',
+                borderRadius: 8,
+                background: isDark ? '#0F1726' : '#ffffff',
+                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
             }}
+            styles={{ body: { padding: '18px' } }}
         >
-            <Title level={4} style={{ marginBottom: 24, fontSize: 16 }}>
-                Quick Actions
-            </Title>
+            <div className="mb-3">
+                <Title level={5} style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
+                    Quick R&D Actions
+                </Title>
+                <Text type="secondary" className="text-xs">
+                    Direct access to analysis and simulation pipelines
+                </Text>
+            </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-3">
                 {actions.map((action, idx) => (
                     <motion.div
                         key={action.title}
-                        initial={{ opacity: 0, scale: 0.9 }}
+                        initial={{ opacity: 0, scale: 0.96 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: idx * 0.1 }}
+                        transition={{ delay: idx * 0.03 }}
                     >
-                        <Button
-                            className="w-full h-auto py-4 flex flex-col items-center gap-2 border-0"
+                        <button
+                            type="button"
+                            className="w-full p-3 flex flex-col items-center justify-center gap-2 rounded-lg transition-all text-center cursor-pointer min-h-[88px] hover:border-blue-300 dark:hover:border-blue-700/80 hover:shadow-sm"
                             style={{
-                                background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
-                                borderRadius: 12,
+                                background: isDark ? '#0B1120' : '#f8fafc',
+                                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
                             }}
                             onClick={() => navigate(action.path)}
                         >
                             <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-lg"
+                                className="w-9 h-9 rounded-md flex items-center justify-center text-base flex-shrink-0"
                                 style={{
-                                    background: isDark ? `${action.color}20` : `${action.color}15`,
+                                    background: isDark ? `${action.color}20` : `${action.color}12`,
                                     color: action.color,
+                                    border: `1px solid ${action.color}30`
                                 }}
                             >
                                 {action.icon}
                             </div>
-                            <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 leading-tight">
                                 {action.title}
                             </span>
-                        </Button>
+                        </button>
                     </motion.div>
-                ))
-                }
-            </div >
-        </Card >
+                ))}
+            </div>
+        </Card>
     );
 }
+

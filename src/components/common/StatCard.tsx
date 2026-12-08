@@ -1,13 +1,13 @@
 // ============================================
-// Statistic Card Component
+// Statistic Card Component — Industrial Engineering Card
 // ============================================
 import { Card, Typography } from 'antd';
 import { motion } from 'framer-motion';
 import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import { useTheme } from '@contexts/ThemeContext';
-import * as PhosphorIcons from '@ant-design/icons';
+import * as AntIcons from '@ant-design/icons';
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 interface StatCardProps {
     title: string;
@@ -20,17 +20,16 @@ interface StatCardProps {
 }
 
 const mapIcon = (iconName: string, color: string) => {
-    // Mapping simplified string keys to actual Ant icons
     switch (iconName) {
-        case 'folder': return <PhosphorIcons.FolderOpenOutlined style={{ fontSize: 24, color }} />;
-        case 'tool': return <PhosphorIcons.ToolOutlined style={{ fontSize: 24, color }} />;
-        case 'experiment': return <PhosphorIcons.ExperimentOutlined style={{ fontSize: 24, color }} />;
-        case 'robot': return <PhosphorIcons.RobotOutlined style={{ fontSize: 24, color }} />;
-        case 'appstore': return <PhosphorIcons.AppstoreOutlined style={{ fontSize: 24, color }} />;
-        case 'thunderbolt': return <PhosphorIcons.ThunderboltOutlined style={{ fontSize: 24, color }} />;
-        case 'safety': return <PhosphorIcons.SafetyCertificateOutlined style={{ fontSize: 24, color }} />;
-        case 'clock': return <PhosphorIcons.ClockCircleOutlined style={{ fontSize: 24, color }} />;
-        default: return <PhosphorIcons.DashboardOutlined style={{ fontSize: 24, color }} />;
+        case 'folder': return <AntIcons.FolderOpenOutlined style={{ fontSize: 18, color }} />;
+        case 'tool': return <AntIcons.ToolOutlined style={{ fontSize: 18, color }} />;
+        case 'experiment': return <AntIcons.ExperimentOutlined style={{ fontSize: 18, color }} />;
+        case 'robot': return <AntIcons.RobotOutlined style={{ fontSize: 18, color }} />;
+        case 'appstore': return <AntIcons.AppstoreOutlined style={{ fontSize: 18, color }} />;
+        case 'thunderbolt': return <AntIcons.ThunderboltOutlined style={{ fontSize: 18, color }} />;
+        case 'safety': return <AntIcons.SafetyCertificateOutlined style={{ fontSize: 18, color }} />;
+        case 'clock': return <AntIcons.ClockCircleOutlined style={{ fontSize: 18, color }} />;
+        default: return <AntIcons.DashboardOutlined style={{ fontSize: 18, color }} />;
     }
 };
 
@@ -39,51 +38,51 @@ export default function StatCard({ title, value, change, trend, color, icon, del
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay, ease: 'easeOut' }}
+            transition={{ duration: 0.3, delay, ease: 'easeOut' }}
         >
             <Card
                 bordered={false}
-                className="overflow-hidden relative group transition-all duration-300 hover:-translate-y-1"
+                className="overflow-hidden relative transition-all duration-150 hover:border-slate-300 dark:hover:border-slate-700"
                 style={{
-                    borderRadius: 20,
-                    background: isDark ? 'rgba(24, 24, 27, 0.4)' : '#ffffff',
-                    backdropFilter: 'blur(20px)',
-                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)'}`,
+                    borderRadius: 8,
+                    background: isDark ? '#0F1726' : '#ffffff',
+                    border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
                     boxShadow: isDark
-                        ? '0 10px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)'
-                        : '0 4px 24px rgba(0,0,0,0.02), inset 0 1px 0 rgba(255,255,255,1)',
+                        ? '0 1px 3px rgba(0,0,0,0.3)'
+                        : '0 1px 3px rgba(0,0,0,0.04)',
                 }}
-                styles={{ body: { padding: '20px 24px' } }}
+                styles={{ body: { padding: '16px 18px' } }}
             >
-                <div className="flex items-start justify-between relative z-10">
+                <div className="flex items-start justify-between">
                     <div>
-                        <Text type="secondary" className="text-xs uppercase tracking-wider font-semibold" style={{ color: isDark ? 'rgba(255,255,255,0.5)' : '#64748B' }}>
+                        <Text className="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 block mb-1">
                             {title}
                         </Text>
-                        <Title level={3} style={{ margin: '4px 0 8px 0', fontWeight: 700, color: isDark ? '#F8FAFC' : '#0F172A', fontSize: '28px' }}>
+                        <div className="text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 my-1">
                             {value}
-                        </Title>
+                        </div>
 
-                        <div className="flex items-center gap-2 mt-3">
+                        <div className="flex items-center gap-1.5 mt-2">
                             <span
-                                className={`flex items-center text-[11px] font-bold px-2 py-0.5 rounded-md ${trend === 'up'
-                                    ? isDark ? 'bg-green-500/10 text-green-400' : 'bg-green-50 text-green-600'
-                                    : isDark ? 'bg-red-500/10 text-red-400' : 'bg-red-50 text-red-600'
-                                    }`}
+                                className={`inline-flex items-center text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                                    trend === 'up'
+                                        ? isDark ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : isDark ? 'bg-rose-950/60 text-rose-400 border border-rose-800' : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                }`}
                             >
-                                {trend === 'up' ? <ArrowUpOutlined className="mr-1" /> : <ArrowDownOutlined className="mr-1" />}
+                                {trend === 'up' ? <ArrowUpOutlined className="mr-0.5 text-[9px]" /> : <ArrowDownOutlined className="mr-0.5 text-[9px]" />}
                                 {change}
                             </span>
-                            <Text type="secondary" className="text-[11px] font-medium" style={{ color: isDark ? 'rgba(255,255,255,0.3)' : '#94A3B8' }}>vs last month</Text>
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500">vs prev cycle</span>
                         </div>
                     </div>
 
                     <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
+                        className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
                         style={{
-                            background: isDark ? `${color}15` : `${color}10`,
+                            background: isDark ? `${color}18` : `${color}10`,
                             border: `1px solid ${color}30`
                         }}
                     >
@@ -94,3 +93,4 @@ export default function StatCard({ title, value, change, trend, color, icon, del
         </motion.div>
     );
 }
+

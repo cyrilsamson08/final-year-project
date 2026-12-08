@@ -1,0 +1,211 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ============================================
+    // Helper Functions
+    // ============================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasUserDoc() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return hasUserDoc() ? getUserData().role : '';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          request.auth.token.role == 'ADMIN' ||
+          (hasUserDoc() && (getUserRole() == 'ADMIN' || getUserRole() == 'admin'))
+        );
+    }
+
+    function isProjectManager() {
+      return isAuthenticated() &&
+        (
+          isAdmin() ||
+          (hasUserDoc() && (getUserRole() == 'PROJECT_MANAGER' || getUserRole() == 'project_manager'))
+        );
+    }
+
+    function isEngineer() {
+      return isAuthenticated() &&
+        (
+          isAdmin() ||
+          isProjectManager() ||
+          (hasUserDoc() && (getUserRole() == 'ENGINEER' || getUserRole() == 'engineer' || getUserRole() == 'lead-engineer'))
+        );
+    }
+
+    // ============================================
+    // 1. Users Collection (Phase 1)
+    // ============================================
+    match /users/{userId} {
+      // Authenticated users can read their own profile, or admins can read any profile
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+
+      // Newly registered users can create their own initial profile with non-admin role
+      // Or Admins can create user profiles
+      allow create: if isAuthenticated() && (
+        (
+          isOwner(userId) &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.role != 'ADMIN' &&
+          request.resource.data.role != 'admin' &&
+          (request.resource.data.status == 'ACTIVE' || request.resource.data.status == 'active')
+        ) ||
+        isAdmin()
+      );
+
+      // Users can update their own profile fields (e.g. name, department, updatedAt),
+      // but cannot elevate their own role, change their uid, or alter their email in Firestore.
+      // Admins can update any field including role and status.
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.role == resource.data.role &&
+          request.resource.data.email == resource.data.email
+        )
+      );
+
+      // Only admins can delete user documents
+      allow delete: if isAdmin();
+    }
+
+    // ============================================
+    // 2. Projects Collection (Phase 2)
+    // ============================================
+    match /projects/{projectId} {
+      // Authenticated specialists can view projects in the workspace
+      allow read: if isAuthenticated();
+
+      // Authenticated users can create projects and cannot spoof the createdBy/userId ownership
+      allow create: if isAuthenticated() && (
+        (request.resource.data.userId == request.auth.uid || request.resource.data.createdBy == request.auth.uid) ||
+        isAdmin()
+      );
+
+      // Document owners, project managers, engineers, or admins can update project details
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager() ||
+        isEngineer() ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Document creators or Admins can delete projects
+      allow delete: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.createdBy == request.auth.uid
+      );
+    }
+
+    // ============================================
+    // 3. Employees Collection (Phase 2)
+    // ============================================
+    match /employees/{employeeId} {
+      // Authenticated users can view team roster
+      allow read: if isAuthenticated();
+
+      // Authorized management roles or Admins can create employee records
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager()
+      );
+
+      // Authorized management roles or Admins can update employee records
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager()
+      );
+
+      // Only Admins can delete employee records
+      allow delete: if isAdmin();
+    }
+
+    // ============================================
+    // 4. Work Logs Collection (Phase 3A)
+    // ============================================
+    match /workLogs/{workLogId} {
+      // Authenticated users can view work logs
+      allow read: if isAuthenticated();
+
+      // Authenticated specialists can log work hours
+      allow create: if isAuthenticated();
+
+      // Document author, project manager, or admin can update work log
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Document author, project manager, or admin can delete work log
+      allow delete: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager() ||
+        resource.data.createdBy == request.auth.uid
+      );
+    }
+
+    // ============================================
+    // 5. Time Logs Collection (Phase 3A)
+    // ============================================
+    match /timeLogs/{timeLogId} {
+      // Authenticated users can view time logs
+      allow read: if isAuthenticated();
+
+      // Authenticated specialists can record session time logs
+      allow create: if isAuthenticated();
+
+      // Document author, project manager, or admin can update time log
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager() ||
+        resource.data.createdBy == request.auth.uid
+      );
+
+      // Document author, project manager, or admin can delete time log
+      allow delete: if isAuthenticated() && (
+        isAdmin() ||
+        isProjectManager() ||
+        resource.data.createdBy == request.auth.uid
+      );
+    }
+
+    // ============================================
+    // 6. Activity Logs Collection (Phase 3A)
+    // ============================================
+    match /activityLogs/{activityLogId} {
+      // Authenticated users can view the audit trail
+      allow read: if isAuthenticated();
+
+      // Authenticated users/services can append audit events
+      allow create: if isAuthenticated();
+
+      // Audit logs are append-only / immutable
+      allow update: if false;
+
+      // Only Admins can purge audit records
+      allow delete: if isAdmin();
+    }
+  }
+}

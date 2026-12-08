@@ -38,7 +38,7 @@ export const router = createBrowserRouter([
         element: <AuthLayout />,
         errorElement: <GlobalErrorBoundary />,
         children: [
-            { index: true, element: <Navigate to="/app/dashboard" replace /> },
+            { index: true, element: <Navigate to="/login" replace /> },
             { path: 'login', element: <Login /> },
             { path: 'register', element: <Register /> },
         ],
@@ -68,7 +68,9 @@ export const router = createBrowserRouter([
 
             // Domains
             { path: 'engineering', element: <EngineeringRD /> },
+            { path: 'engineering/upload', element: <Upload /> },
             { path: 'textile', element: <TextileRD /> },
+            { path: 'textile/upload', element: <Upload /> },
 
             // Analysis & Tools
             { path: 'analysis', element: <AIWorkspace /> },
@@ -83,7 +85,14 @@ export const router = createBrowserRouter([
             { path: 'work-logs', element: <WorkLogs /> },
             { path: 'time-logs', element: <TimeLogs /> },
             { path: 'activity-logs', element: <ActivityLogs /> },
-            { path: 'admin', element: <AdminPortal /> },
+            {
+                path: 'admin',
+                element: (
+                    <ProtectedRoute allowedRoles={['ADMIN']}>
+                        <AdminPortal />
+                    </ProtectedRoute>
+                ),
+            },
 
             // User & Configuration
             { path: 'settings', element: <Settings /> },

@@ -10,19 +10,15 @@ import {
     Button,
     Switch,
     Breadcrumb,
-    Space,
     Avatar,
     Divider,
     Tag,
     message,
-    Select,
 } from 'antd';
 import {
     HomeOutlined,
     UserOutlined,
     SettingOutlined,
-    BellOutlined,
-    SafetyCertificateOutlined,
     InfoCircleOutlined,
     SaveOutlined,
 } from '@ant-design/icons';
@@ -32,7 +28,7 @@ import { useAuthStore } from '@store/authStore';
 import ErrorBoundary from '@components/common/ErrorBoundary';
 import { APP_NAME, APP_SHORT_NAME, APP_VERSION } from '@constants/index';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 
 export default function Settings() {
     const { isDark, toggleTheme } = useTheme();
@@ -82,23 +78,27 @@ export default function Settings() {
 
                 {/* Profile Card */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 20,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        borderRadius: 8,
                     }}
-                    title={<span className="font-bold flex items-center gap-2"><UserOutlined /> Specialist Profile</span>}
+                    styles={{
+                        body: { padding: '20px' }
+                    }}
+                    title={<span className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2"><UserOutlined /> Specialist Profile</span>}
                 >
                     <div className="flex flex-col sm:flex-row items-center gap-6 mb-6">
-                        <Avatar size={72} style={{ backgroundColor: '#1677ff', fontSize: 24 }}>
+                        <Avatar size={64} className="bg-blue-600 text-white font-mono text-lg font-bold rounded">
                             {user?.name ? user.name.split(' ').map((n) => n[0]).join('') : 'DR'}
                         </Avatar>
                         <div>
-                            <Title level={4} style={{ margin: 0 }}>{user?.name || 'Dr. Rajesh Kumar'}</Title>
+                            <Title level={4} style={{ margin: 0, fontWeight: 700 }}>{user?.name || 'Dr. Rajesh Kumar'}</Title>
                             <Text type="secondary" className="block text-xs font-mono">{user?.email || 'rajesh.kumar@ivd-aps.rnd.org'}</Text>
-                            <Tag color="purple" className="mt-2 capitalize">Role: {user?.role || 'Principal Specialist'}</Tag>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mt-2 uppercase">
+                                Role: {user?.role || 'Principal Specialist'}
+                            </span>
                         </div>
                     </div>
 
@@ -112,17 +112,17 @@ export default function Settings() {
                         }}
                     >
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <Form.Item name="name" label="Full Name" rules={[{ required: true }]}>
-                                <Input />
+                            <Form.Item name="name" label={<span className="text-xs font-mono font-medium">FULL NAME</span>} rules={[{ required: true }]}>
+                                <Input className="rounded" />
                             </Form.Item>
-                            <Form.Item name="email" label="Work Email" rules={[{ required: true, type: 'email' }]}>
-                                <Input />
+                            <Form.Item name="email" label={<span className="text-xs font-mono font-medium">WORK EMAIL</span>} rules={[{ required: true, type: 'email' }]}>
+                                <Input className="rounded" />
                             </Form.Item>
                         </div>
-                        <Form.Item name="department" label="Assigned Laboratory / Department">
-                            <Input />
+                        <Form.Item name="department" label={<span className="text-xs font-mono font-medium">ASSIGNED LABORATORY / DEPARTMENT</span>}>
+                            <Input className="rounded" />
                         </Form.Item>
-                        <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveProfile}>
+                        <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveProfile} className="font-medium text-xs rounded">
                             Save Profile Changes
                         </Button>
                     </Form>
@@ -130,28 +130,30 @@ export default function Settings() {
 
                 {/* Preferences & Appearance Card */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 20,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        borderRadius: 8,
                     }}
-                    title={<span className="font-bold flex items-center gap-2"><SettingOutlined /> Appearance & System Display</span>}
+                    styles={{
+                        body: { padding: '20px' }
+                    }}
+                    title={<span className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2"><SettingOutlined /> Appearance & System Display</span>}
                 >
                     <div className="space-y-4">
                         <div className="flex justify-between items-center py-2">
                             <div>
-                                <Text strong className="block">Dark Theme Mode</Text>
-                                <Text type="secondary" className="text-xs">Toggle high-contrast dark laboratory mode for CAD & 3D point cloud visualization.</Text>
+                                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 block">Dark Laboratory Theme Mode</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Toggle high-contrast dark laboratory mode for CAD & 3D point cloud visualization.</span>
                             </div>
                             <Switch checked={isDark} onChange={toggleTheme} />
                         </div>
                         <Divider style={{ margin: '8px 0' }} />
                         <div className="flex justify-between items-center py-2">
                             <div>
-                                <Text strong className="block">Automated Diagnostic Alerts</Text>
-                                <Text type="secondary" className="text-xs">Receive instant banner notifications when Gemini detects high-severity shear cracks.</Text>
+                                <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 block">Automated Diagnostic Alerts</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Receive instant banner notifications when Gemini detects high-severity shear cracks.</span>
                             </div>
                             <Switch
                                 checked={notifications.defectWarning}
@@ -163,29 +165,33 @@ export default function Settings() {
 
                 {/* Platform Information Card */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 20,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        borderRadius: 8,
                     }}
-                    title={<span className="font-bold flex items-center gap-2"><InfoCircleOutlined /> Specification & Version Metadata</span>}
+                    styles={{
+                        body: { padding: '20px' }
+                    }}
+                    title={<span className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2"><InfoCircleOutlined /> Specification & Version Metadata</span>}
                 >
-                    <div className="space-y-2 text-xs">
+                    <div className="space-y-3 text-xs">
                         <div>
-                            <Text strong>Project Title:</Text>
-                            <div className="font-mono text-blue-500 mt-0.5">{APP_NAME}</div>
+                            <span className="font-mono text-slate-500 dark:text-slate-400 font-semibold block uppercase">PROJECT TITLE</span>
+                            <div className="font-mono text-blue-600 dark:text-blue-400 font-bold mt-1 text-xs">{APP_NAME}</div>
                         </div>
                         <Divider style={{ margin: '8px 0' }} />
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <Text type="secondary">Build Version:</Text>
-                                <div className="font-mono font-bold">{APP_VERSION}</div>
+                                <span className="font-mono text-slate-500 dark:text-slate-400 font-semibold block uppercase">BUILD VERSION</span>
+                                <div className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">{APP_VERSION}</div>
                             </div>
                             <div>
-                                <Text type="secondary">Architecture State:</Text>
-                                <Tag color="cyan">Frontend Demonstration Mode</Tag>
+                                <span className="font-mono text-slate-500 dark:text-slate-400 font-semibold block uppercase">ARCHITECTURE STATE</span>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-cyan-50 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 mt-1 font-semibold">
+                                    FRONTEND DEMONSTRATION MODE
+                                </span>
                             </div>
                         </div>
                     </div>

@@ -1,5 +1,5 @@
 // ============================================
-// Charts Component for Dashboard
+// Charts Component for Dashboard — Industrial R&D Analytics
 // ============================================
 import { Card, Typography } from 'antd';
 import { useTheme } from '@contexts/ThemeContext';
@@ -31,7 +31,7 @@ ChartJS.register(
     Filler
 );
 
-const { Title: AntTitle } = Typography;
+const { Title: AntTitle, Text } = Typography;
 
 export default function DashboardCharts() {
     const { isDark } = useTheme();
@@ -43,25 +43,32 @@ export default function DashboardCharts() {
         plugins: {
             legend: {
                 position: 'top' as const,
-                labels: { color: isDark ? '#e5e7eb' : '#374151' },
+                labels: {
+                    color: isDark ? '#cbd5e1' : '#475569',
+                    font: { size: 11, family: "'Inter', sans-serif" },
+                    boxWidth: 12,
+                    boxHeight: 12,
+                },
             },
             tooltip: {
-                backgroundColor: isDark ? '#1f2937' : '#ffffff',
-                titleColor: isDark ? '#f3f4f6' : '#111827',
-                bodyColor: isDark ? '#d1d5db' : '#4b5563',
-                borderColor: isDark ? '#374151' : '#e5e7eb',
+                backgroundColor: isDark ? '#121c2e' : '#ffffff',
+                titleColor: isDark ? '#f8fafc' : '#0f172a',
+                bodyColor: isDark ? '#cbd5e1' : '#334155',
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0',
                 borderWidth: 1,
-                padding: 12,
+                padding: 10,
+                bodyFont: { size: 11 },
+                titleFont: { size: 12, weight: 'bold' as const },
             },
         },
         scales: {
             x: {
-                grid: { color: isDark ? '#374151' : '#f3f4f6' },
-                ticks: { color: isDark ? '#9ca3af' : '#6b7280' },
+                grid: { color: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9' },
+                ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 11 } },
             },
             y: {
-                grid: { color: isDark ? '#374151' : '#f3f4f6' },
-                ticks: { color: isDark ? '#9ca3af' : '#6b7280' },
+                grid: { color: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9' },
+                ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 11 } },
             },
         },
     };
@@ -73,17 +80,19 @@ export default function DashboardCharts() {
             {
                 label: 'Engineering R&D',
                 data: mockMonthlyProgress.map((d) => d.engineering),
-                borderColor: '#1677ff',
-                backgroundColor: 'rgba(22, 119, 255, 0.1)',
-                tension: 0.4,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                borderWidth: 2,
+                tension: 0.3,
                 fill: true,
             },
             {
                 label: 'Textile R&D',
                 data: mockMonthlyProgress.map((d) => d.textile),
-                borderColor: '#722ed1',
-                backgroundColor: 'rgba(114, 46, 209, 0.1)',
-                tension: 0.4,
+                borderColor: '#7c3aed',
+                backgroundColor: 'rgba(124, 58, 237, 0.08)',
+                borderWidth: 2,
+                tension: 0.3,
                 fill: true,
             },
         ],
@@ -96,33 +105,44 @@ export default function DashboardCharts() {
             {
                 label: 'Total Completed',
                 data: mockAnalysisStats.map((d) => d.completed),
-                backgroundColor: '#1677ff',
+                backgroundColor: '#2563eb',
                 borderRadius: 4,
             },
             {
                 label: 'Avg. Accuracy (%)',
                 data: mockAnalysisStats.map((d) => d.accuracy),
-                backgroundColor: '#52c41a',
+                backgroundColor: '#10b981',
                 borderRadius: 4,
             },
         ],
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mt-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mt-4">
             <Card
                 bordered={false}
                 style={{
-                    borderRadius: 20,
-                    background: isDark ? 'rgba(24, 24, 27, 0.4)' : '#ffffff',
-                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)'}`,
-                    boxShadow: isDark ? '0 10px 40px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.02)',
+                    borderRadius: 8,
+                    background: isDark ? '#0F1726' : '#ffffff',
+                    border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                    boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                 }}
+                styles={{ body: { padding: '18px 20px' } }}
             >
-                <AntTitle level={5} style={{ marginBottom: 24, fontWeight: 700, fontSize: 16 }}>
-                    R&D Projects Timeline
-                </AntTitle>
-                <div style={{ height: 320 }}>
+                <div className="flex items-center justify-between mb-4">
+                    <div>
+                        <AntTitle level={5} style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
+                            R&D Inspection Throughput Timeline
+                        </AntTitle>
+                        <Text type="secondary" className="text-xs">
+                            Monthly completed analyses across engineering & textile domains
+                        </Text>
+                    </div>
+                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
+                        TREND
+                    </span>
+                </div>
+                <div style={{ height: 260 }}>
                     <Line data={lineChartData} options={commonOptions} />
                 </div>
             </Card>
@@ -130,19 +150,31 @@ export default function DashboardCharts() {
             <Card
                 bordered={false}
                 style={{
-                    borderRadius: 20,
-                    background: isDark ? 'rgba(24, 24, 27, 0.4)' : '#ffffff',
-                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)'}`,
-                    boxShadow: isDark ? '0 10px 40px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.02)',
+                    borderRadius: 8,
+                    background: isDark ? '#0F1726' : '#ffffff',
+                    border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                    boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                 }}
+                styles={{ body: { padding: '18px 20px' } }}
             >
-                <AntTitle level={5} style={{ marginBottom: 24, fontWeight: 700, fontSize: 16 }}>
-                    AI Module Performance
-                </AntTitle>
-                <div style={{ height: 320 }}>
+                <div className="flex items-center justify-between mb-4">
+                    <div>
+                        <AntTitle level={5} style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
+                            AI Diagnostics Accuracy & Module Benchmarks
+                        </AntTitle>
+                        <Text type="secondary" className="text-xs">
+                            Classification and defect localization metrics
+                        </Text>
+                    </div>
+                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
+                        PERFORMANCE
+                    </span>
+                </div>
+                <div style={{ height: 260 }}>
                     <Bar data={barChartData} options={commonOptions} />
                 </div>
             </Card>
         </div>
     );
 }
+

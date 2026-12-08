@@ -29,7 +29,7 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <Layout className={`min-h-screen ${isDark ? 'dark bg-black' : 'bg-gray-50'}`}>
+    <Layout className={`min-h-screen ${isDark ? 'dark bg-[#070B14]' : 'bg-gray-50'}`}>
       <Sidebar
         collapsed={collapsed}
         setCollapsed={setCollapsed}

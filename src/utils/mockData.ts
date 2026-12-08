@@ -736,14 +736,19 @@ export const calculateDashboardStats = (projects: Project[]): DashboardStats => 
     const completedCount = projects.filter((p) => p.status === 'completed').length;
     const pendingTasksCount = projects.filter((p) => p.status === 'in-progress' || p.status === 'pending' || p.status === 'draft').length;
 
+    const aiAnalysesCount = projects.filter((p) => (p.currentStep && p.currentStep >= 3) || (p.faultsCount != null && p.faultsCount > 0)).length;
+    const cadModelsCount = projects.filter((p) => p.cadStatus === 'generated' || p.cadStatus === 'verified').length;
+    const simulationsCount = projects.filter((p) => p.simulationStatus === 'passed' || p.simulationStatus === 'failed').length;
+    const certificatesCount = projects.filter((p) => p.reportStatus === 'generated' || p.status === 'completed').length;
+
     return {
         totalProjects,
         engineeringCount,
         textileCount,
-        aiAnalysesCount: totalProjects * 2 + 12,
-        cadModelsCount: engineeringCount + 8,
-        simulationsCount: engineeringCount + 5,
-        certificatesCount: completedCount,
+        aiAnalysesCount,
+        cadModelsCount,
+        simulationsCount,
+        certificatesCount,
         pendingTasksCount,
     };
 };

@@ -1,107 +1,134 @@
 // ============================================
-// Project Store (Zustand with localStorage Persistence)
+// Project Store (Zustand) — Cloud Firestore Source of Truth
 // ============================================
 import { create } from 'zustand';
 import type { Project } from '@app-types/index';
-import { mockProjects } from '@utils/mockData';
-
-const STORAGE_KEY = 'ivd_aps_projects_data';
-
-const getInitialProjects = (): Project[] => {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                return parsed;
-            }
-        }
-    } catch (e) {
-        console.warn('Failed to parse saved projects, falling back to mock dataset:', e);
-    }
-    return mockProjects;
-};
+import { projectService } from '@services/projectService';
+import { useAuthStore } from '@store/authStore';
 
 interface ProjectState {
     projects: Project[];
     activeProject: Project | null;
     isLoading: boolean;
+    error: string | null;
     setProjects: (projects: Project[]) => void;
     setActiveProject: (project: Project | null) => void;
-    addProject: (project: Project) => void;
-    updateProject: (id: string, updates: Partial<Project>) => void;
-    removeProject: (id: string) => void;
+    fetchProjects: () => Promise<Project[]>;
+    fetchProjectById: (id: string) => Promise<Project | null>;
+    addProject: (project: Partial<Project>, userId?: string) => Promise<Project>;
+    updateProject: (id: string, updates: Partial<Project>) => Promise<void>;
+    removeProject: (id: string) => Promise<void>;
     setLoading: (loading: boolean) => void;
-    resetToMock: () => void;
 }
 
-export const useProjectStore = create<ProjectState>()((set) => ({
-    projects: getInitialProjects(),
+export const useProjectStore = create<ProjectState>()((set, get) => ({
+    projects: [],
     activeProject: null,
     isLoading: false,
+    error: null,
 
-    setProjects: (projects) => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-        } catch (e) {
-            console.error('Failed to save projects to localStorage:', e);
-        }
-        set({ projects });
-    },
+    setProjects: (projects) => set({ projects, isLoading: false }),
 
     setActiveProject: (project) => set({ activeProject: project }),
 
-    addProject: (project) =>
-        set((state) => {
-            const updated = [project, ...state.projects];
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-            } catch (e) {
-                console.error(e);
-            }
-            return { projects: updated };
-        }),
+    fetchProjects: async () => {
+        set({ isLoading: true, error: null });
+        try {
+            const projects = await projectService.getProjects();
+            set({ projects, isLoading: false });
+            return projects;
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to fetch projects from Firestore';
+            set({ error: message, isLoading: false });
+            return [];
+        }
+    },
 
-    updateProject: (id, updates) =>
-        set((state) => {
-            const updated = state.projects.map((p) => (p.id === id ? { ...p, ...updates } : p));
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-            } catch (e) {
-                console.error(e);
+    fetchProjectById: async (id: string) => {
+        try {
+            const project = await projectService.getProjectById(id);
+            if (project) {
+                set({ activeProject: project });
             }
-            return {
-                projects: updated,
-                activeProject:
-                    state.activeProject?.id === id
-                        ? { ...state.activeProject, ...updates }
-                        : state.activeProject,
-            };
-        }),
+            return project;
+        } catch (err: unknown) {
+            console.error(`Failed to fetch project ${id}:`, err);
+            return null;
+        }
+    },
 
-    removeProject: (id) =>
-        set((state) => {
-            const updated = state.projects.filter((p) => p.id !== id);
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-            } catch (e) {
-                console.error(e);
-            }
-            return {
-                projects: updated,
-                activeProject: state.activeProject?.id === id ? null : state.activeProject,
-            };
-        }),
+    addProject: async (projectPayload, userId) => {
+        set({ isLoading: true, error: null });
+        try {
+            const currentUserId = userId || useAuthStore.getState().user?.id || 'sys-user';
+            const created = await projectService.createProject(projectPayload, currentUserId);
+            // Optimistically update local state if real-time listener is connecting
+            const updated = [created, ...get().projects.filter((p) => p.id !== created.id)];
+            set({ projects: updated, activeProject: created, isLoading: false });
+            return created;
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to create project';
+            set({ error: message, isLoading: false });
+            throw new Error(message);
+        }
+    },
+
+    updateProject: async (id, updates) => {
+        set({ isLoading: true, error: null });
+        try {
+            await projectService.updateProject(id, updates);
+            const updatedProjects = get().projects.map((p) =>
+                p.id === id ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p
+            );
+            const updatedActive =
+                get().activeProject?.id === id
+                    ? { ...get().activeProject!, ...updates, updatedAt: new Date().toISOString() }
+                    : get().activeProject;
+
+            set({ projects: updatedProjects, activeProject: updatedActive, isLoading: false });
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to update project';
+            set({ error: message, isLoading: false });
+            throw new Error(message);
+        }
+    },
+
+    removeProject: async (id) => {
+        set({ isLoading: true, error: null });
+        try {
+            await projectService.deleteProject(id);
+            const filtered = get().projects.filter((p) => p.id !== id);
+            const updatedActive = get().activeProject?.id === id ? null : get().activeProject;
+            set({ projects: filtered, activeProject: updatedActive, isLoading: false });
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to delete project';
+            set({ error: message, isLoading: false });
+            throw new Error(message);
+        }
+    },
 
     setLoading: (loading) => set({ isLoading: loading }),
-
-    resetToMock: () => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(mockProjects));
-        } catch (e) {
-            console.error(e);
-        }
-        set({ projects: mockProjects });
-    },
 }));
 
+// Real-time Firestore synchronization subscription
+let projectsSubscribed = false;
+
+export function initProjectsSubscription(): () => void {
+    if (projectsSubscribed) return () => {};
+    projectsSubscribed = true;
+
+    useProjectStore.setState({ isLoading: true });
+
+    return projectService.subscribeProjects(
+        (projects) => {
+            useProjectStore.setState({ projects, isLoading: false, error: null });
+        },
+        (error) => {
+            console.error('Projects subscription error:', error);
+            useProjectStore.setState({ isLoading: false, error: error.message });
+        }
+    );
+}
+
+// Automatically initiate real-time subscription
+initProjectsSubscription();

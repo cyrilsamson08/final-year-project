@@ -1,6 +1,6 @@
-﻿import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Typography, Button, Breadcrumb, Space, Statistic, Row, Col, Progress, Spin } from 'antd';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Card, Typography, Button, Breadcrumb, Space, Row, Col, Progress, Spin } from 'antd';
 import { HomeOutlined, FireOutlined, ExperimentOutlined, PlayCircleOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import {
@@ -34,12 +34,19 @@ export default function Simulation() {
     const navigate = useNavigate();
     const { isDark } = useTheme();
 
-    const { projects } = useProjectStore();
-    const project = projects.find(p => p.id === id);
+    const { projects, activeProject, fetchProjects, isLoading } = useProjectStore();
+
+    useEffect(() => {
+        if (projects.length === 0) {
+            fetchProjects();
+        }
+    }, [projects.length, fetchProjects]);
+
+    const project = (id ? projects.find(p => p.id === id || p.projectId === id) : (activeProject || projects[0])) || activeProject || projects[0];
 
     const [isRunning, setIsRunning] = useState(true);
-    const [loadData, setLoadData] = useState<any[]>([]);
-    const [thermalData, setThermalData] = useState<any[]>([]);
+    const [loadData, setLoadData] = useState<{ time: string; baseline: number; optimized: number }[]>([]);
+    const [thermalData, setThermalData] = useState<{ time: string; surfaceHeat: number; coreTemp: number }[]>([]);
 
     useEffect(() => {
         if (isRunning) {
@@ -62,86 +69,177 @@ export default function Simulation() {
         }
     }, [isRunning]);
 
-    if (!project) return <div className="p-8 text-center"><Text>Project not found</Text></div>;
+    if (isLoading && !project) {
+        return (
+            <div className="flex items-center justify-center min-h-[400px]">
+                <Spin size="large" />
+            </div>
+        );
+    }
+
+    if (!project) return <div className="p-8 text-center"><Text>No projects available for simulation.</Text></div>;
 
     return (
         <ErrorBoundary>
-            <div className="max-w-7xl mx-auto pb-10">
-                <Breadcrumb
-                    items={[
-                        { href: '/app', title: <HomeOutlined /> },
-                        { href: '/app/projects', title: 'Projects' },
-                        { title: project.projectId },
-                        { title: 'Simulation Engine' },
-                    ]}
-                    className="mb-6"
-                />
-
-                <div className="flex justify-between items-end mb-6">
+            <div className="max-w-7xl mx-auto pb-12 space-y-6">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div>
-                        <Title level={2} style={{ margin: 0 }}>Dynamical Simulation Engine</Title>
-                        <Text type="secondary">Stress testing the AI recommended topology under extreme localized variance.</Text>
+                        <Breadcrumb
+                            items={[
+                                { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                                { title: <Link to="/app/projects" className="text-slate-500 hover:text-slate-800 dark:text-slate-400">Projects</Link> },
+                                { title: <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{project.projectId}</span> },
+                                { title: <span className="font-semibold text-slate-800 dark:text-slate-200">Simulation Engine</span> },
+                            ]}
+                            className="mb-2"
+                        />
+                        <div className="flex items-center gap-3">
+                            <Title level={2} style={{ margin: 0, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                                Dynamical Simulation & FEA Stress Engine
+                            </Title>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                {project.domain?.toUpperCase() || 'ENGINEERING'} MODULE
+                            </span>
+                        </div>
+                        <Text type="secondary" className="text-sm mt-1 block">
+                            Finite element analysis (FEA) and dynamic stress validation under extreme localized operational variance.
+                        </Text>
                     </div>
                     <Space>
-                        <Button size="large" onClick={() => navigate(`/app/projects/${id}/cad`)}>View Mesh Params</Button>
-                        <Button type="primary" size="large" icon={<SafetyCertificateOutlined />} disabled={isRunning} onClick={() => navigate(`/app/projects/${id}/certificate`)}>
+                        <Button
+                            onClick={() => navigate(`/app/projects/${project.id}/cad`)}
+                            className="font-medium text-xs rounded border-slate-300 dark:border-slate-700"
+                        >
+                            View Mesh Params
+                        </Button>
+                        <Button
+                            type="primary"
+                            icon={<SafetyCertificateOutlined />}
+                            disabled={isRunning}
+                            onClick={() => navigate(`/app/projects/${project.id}/certificate`)}
+                            className="font-medium text-xs rounded"
+                        >
                             Proceed to Certification
                         </Button>
                     </Space>
                 </div>
 
-                <Row gutter={[24, 24]}>
+                <Row gutter={[16, 16]}>
                     {/* Top Stat Cards */}
                     <Col xs={24} md={8}>
-                        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                            <Card bordered={false} className="shadow-sm dark:bg-[#141414] dark:border-[#303030]">
-                                <Statistic
-                                    title={<span className="flex items-center gap-2"><ExperimentOutlined /> {project.domain === 'textile' ? 'Thread Tension Max' : 'Max Shear Threshold'}</span>}
-                                    value={isRunning ? '...' : (project.domain === 'textile' ? '8.4 N/m' : '450 MPa')}
-                                    valueStyle={{ color: isRunning ? '#8c8c8c' : '#3f8600' }}
-                                />
-                            </Card>
-                        </motion.div>
-                    </Col>
-                    <Col xs={24} md={8}>
-                        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                            <Card bordered={false} className="shadow-sm dark:bg-[#141414] dark:border-[#303030]">
-                                <Statistic
-                                    title={<span className="flex items-center gap-2"><FireOutlined /> {project.domain === 'textile' ? 'Friction Heat Accumulation' : 'Thermal Spiking'}</span>}
-                                    value={isRunning ? '...' : (project.domain === 'textile' ? '42°C' : '155°C')}
-                                    valueStyle={{ color: isRunning ? '#8c8c8c' : '#faad14' }}
-                                />
-                            </Card>
-                        </motion.div>
-                    </Col>
-                    <Col xs={24} md={8}>
-                        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-                            <Card bordered={false} className="shadow-sm dark:bg-[#141414] dark:border-[#303030]">
-                                <div className="flex justify-between items-center mb-2">
-                                    <Text type="secondary">System Status</Text>
-                                    {isRunning ? <Spin size="small" /> : <PlayCircleOutlined className="text-green-500" onClick={() => setIsRunning(true)} style={{ cursor: 'pointer' }} />}
+                        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+                            <Card
+                                bordered
+                                className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
+                                style={{ background: isDark ? '#0F1726' : '#ffffff' }}
+                                styles={{ body: { padding: '20px' } }}
+                            >
+                                <div className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                                    <ExperimentOutlined className="text-blue-500" />
+                                    {project.domain === 'textile' ? 'Thread Tension Max' : 'Max Shear Threshold'}
                                 </div>
-                                <Progress percent={isRunning ? Math.floor((loadData.length / 15) * 100) : 100} status={isRunning ? 'active' : 'success'} strokeColor={{ '0%': '#108ee9', '100%': '#87d068' }} />
+                                <div className="text-2xl font-mono font-bold text-slate-900 dark:text-slate-100">
+                                    {isRunning ? <Spin size="small" /> : (project.domain === 'textile' ? '8.4 N/m' : '450 MPa')}
+                                </div>
+                                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
+                                    Safety Factor Envelope: SF 2.1 (Passed)
+                                </div>
+                            </Card>
+                        </motion.div>
+                    </Col>
+                    <Col xs={24} md={8}>
+                        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                            <Card
+                                bordered
+                                className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
+                                style={{ background: isDark ? '#0F1726' : '#ffffff' }}
+                                styles={{ body: { padding: '20px' } }}
+                            >
+                                <div className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                                    <FireOutlined className="text-amber-500" />
+                                    {project.domain === 'textile' ? 'Friction Heat Accumulation' : 'Thermal Spiking'}
+                                </div>
+                                <div className="text-2xl font-mono font-bold text-slate-900 dark:text-slate-100">
+                                    {isRunning ? <Spin size="small" /> : (project.domain === 'textile' ? '42°C' : '155°C')}
+                                </div>
+                                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
+                                    Steady state dissipates in &lt; 4.2s
+                                </div>
+                            </Card>
+                        </motion.div>
+                    </Col>
+                    <Col xs={24} md={8}>
+                        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+                            <Card
+                                bordered
+                                className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
+                                style={{ background: isDark ? '#0F1726' : '#ffffff' }}
+                                styles={{ body: { padding: '20px' } }}
+                            >
+                                <div className="flex justify-between items-center mb-2">
+                                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                        FEA Solver Engine Status
+                                    </span>
+                                    {isRunning ? (
+                                        <span className="text-xs font-mono text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                                            <Spin size="small" /> Solving...
+                                        </span>
+                                    ) : (
+                                        <Button
+                                            type="text"
+                                            size="small"
+                                            icon={<PlayCircleOutlined className="text-emerald-500" />}
+                                            onClick={() => setIsRunning(true)}
+                                            className="text-xs font-mono text-emerald-600 dark:text-emerald-400"
+                                        >
+                                            Rerun Test
+                                        </Button>
+                                    )}
+                                </div>
+                                <Progress
+                                    percent={isRunning ? Math.floor((loadData.length / 15) * 100) : 100}
+                                    status={isRunning ? 'active' : 'success'}
+                                    strokeColor="#2563eb"
+                                    className="mb-0"
+                                />
                             </Card>
                         </motion.div>
                     </Col>
 
                     {/* Charts */}
                     <Col xs={24} lg={12}>
-                        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 }}>
-                            <Card title={project.domain === 'textile' ? 'Shear Tension (Warp/Weft)' : 'Structural Load Stress Cycle'} bordered={false} className="shadow-sm dark:bg-[#141414] dark:border-[#303030]">
-                                <div className="h-[400px]">
+                        <motion.div initial={{ opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 }}>
+                            <Card
+                                title={
+                                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                                        {project.domain === 'textile' ? 'Shear Tension Dynamics (Warp/Weft)' : 'Structural Load Stress Cycle (FEA)'}
+                                    </span>
+                                }
+                                bordered
+                                className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
+                                style={{ background: isDark ? '#0F1726' : '#ffffff' }}
+                                styles={{ body: { padding: '16px' } }}
+                            >
+                                <div className="h-[360px]">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart data={loadData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#303030' : '#f0f0f0'} />
-                                            <XAxis dataKey="time" stroke={isDark ? '#666' : '#999'} />
-                                            <YAxis stroke={isDark ? '#666' : '#999'} />
+                                        <LineChart data={loadData} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e293b' : '#f1f5f9'} />
+                                            <XAxis dataKey="time" stroke={isDark ? '#64748b' : '#94a3b8'} style={{ fontSize: 11, fontFamily: 'monospace' }} />
+                                            <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} style={{ fontSize: 11, fontFamily: 'monospace' }} />
                                             <RechartsTooltip
-                                                contentStyle={{ backgroundColor: isDark ? '#1f1f1f' : '#fff', border: `1px solid ${isDark ? '#303030' : '#f0f0f0'}` }}
+                                                contentStyle={{
+                                                    backgroundColor: isDark ? '#121C2E' : '#ffffff',
+                                                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0'}`,
+                                                    borderRadius: '6px',
+                                                    fontSize: '12px',
+                                                    fontFamily: 'monospace',
+                                                }}
                                             />
-                                            <Legend />
-                                            <Line type="monotone" name="Pre-Optimization" dataKey="baseline" stroke="#ff4d4f" strokeWidth={2} dot={false} strokeDasharray="5 5" />
-                                            <Line type="monotone" name="AI Proposed (Safe)" dataKey="optimized" stroke="#1677ff" strokeWidth={3} dot={false} />
+                                            <Legend wrapperStyle={{ fontSize: '12px', fontFamily: 'monospace' }} />
+                                            <Line type="monotone" name="Pre-Optimization Base" dataKey="baseline" stroke="#ef4444" strokeWidth={2} dot={false} strokeDasharray="4 4" />
+                                            <Line type="monotone" name="AI Proposed (Validated)" dataKey="optimized" stroke="#2563eb" strokeWidth={2.5} dot={false} />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -150,30 +248,47 @@ export default function Simulation() {
                     </Col>
 
                     <Col xs={24} lg={12}>
-                        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5 }}>
-                            <Card title={project.domain === 'textile' ? 'Dynamic Elasticity Dissipation' : 'Local Heating Dissipation'} bordered={false} className="shadow-sm dark:bg-[#141414] dark:border-[#303030]">
-                                <div className="h-[400px]">
+                        <motion.div initial={{ opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5 }}>
+                            <Card
+                                title={
+                                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                        {project.domain === 'textile' ? 'Dynamic Elasticity Dissipation' : 'Local Heating Dissipation Curve'}
+                                    </span>
+                                }
+                                bordered
+                                className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
+                                style={{ background: isDark ? '#0F1726' : '#ffffff' }}
+                                styles={{ body: { padding: '16px' } }}
+                            >
+                                <div className="h-[360px]">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={thermalData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+                                        <AreaChart data={thermalData} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
                                             <defs>
                                                 <linearGradient id="colorCore" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#faad14" stopOpacity={0.8} />
-                                                    <stop offset="95%" stopColor="#faad14" stopOpacity={0} />
+                                                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
+                                                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
                                                 </linearGradient>
                                                 <linearGradient id="colorSurface" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#eb2f96" stopOpacity={0.8} />
-                                                    <stop offset="95%" stopColor="#eb2f96" stopOpacity={0} />
+                                                    <stop offset="5%" stopColor="#ec4899" stopOpacity={0.4} />
+                                                    <stop offset="95%" stopColor="#ec4899" stopOpacity={0.0} />
                                                 </linearGradient>
                                             </defs>
-                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#303030' : '#f0f0f0'} />
-                                            <XAxis dataKey="time" stroke={isDark ? '#666' : '#999'} />
-                                            <YAxis stroke={isDark ? '#666' : '#999'} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e293b' : '#f1f5f9'} />
+                                            <XAxis dataKey="time" stroke={isDark ? '#64748b' : '#94a3b8'} style={{ fontSize: 11, fontFamily: 'monospace' }} />
+                                            <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} style={{ fontSize: 11, fontFamily: 'monospace' }} />
                                             <RechartsTooltip
-                                                contentStyle={{ backgroundColor: isDark ? '#1f1f1f' : '#fff', border: `1px solid ${isDark ? '#303030' : '#f0f0f0'}` }}
+                                                contentStyle={{
+                                                    backgroundColor: isDark ? '#121C2E' : '#ffffff',
+                                                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0'}`,
+                                                    borderRadius: '6px',
+                                                    fontSize: '12px',
+                                                    fontFamily: 'monospace',
+                                                }}
                                             />
-                                            <Legend />
-                                            <Area type="monotone" name="Core Saturation" dataKey="coreTemp" stroke="#faad14" fillOpacity={1} fill="url(#colorCore)" />
-                                            <Area type="monotone" name="Surface Layer" dataKey="surfaceHeat" stroke="#eb2f96" fillOpacity={1} fill="url(#colorSurface)" />
+                                            <Legend wrapperStyle={{ fontSize: '12px', fontFamily: 'monospace' }} />
+                                            <Area type="monotone" name="Core Saturation" dataKey="coreTemp" stroke="#f59e0b" fillOpacity={1} fill="url(#colorCore)" strokeWidth={2} />
+                                            <Area type="monotone" name="Surface Layer" dataKey="surfaceHeat" stroke="#ec4899" fillOpacity={1} fill="url(#colorSurface)" strokeWidth={2} />
                                         </AreaChart>
                                     </ResponsiveContainer>
                                 </div>

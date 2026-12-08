@@ -1,6 +1,6 @@
-﻿import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Typography, Button, Steps, Breadcrumb, Spin, Badge, Space, Tag, Skeleton } from 'antd';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Card, Typography, Button, Steps, Breadcrumb, Spin, Badge, Tag, Skeleton } from 'antd';
 import { HomeOutlined, ScanOutlined, NodeIndexOutlined, SettingOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { useTheme } from '@contexts/ThemeContext';
@@ -51,10 +51,10 @@ export default function FaultDetection() {
             <div className="max-w-6xl mx-auto pb-10">
                 <Breadcrumb
                     items={[
-                        { href: '/app', title: <HomeOutlined /> },
-                        { href: '/app/projects', title: 'Projects' },
-                        { title: project.projectId },
-                        { title: 'Fault Detection' },
+                        { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                        { title: <Link to="/app/projects" className="text-slate-500 hover:text-slate-800 dark:text-slate-400">Projects</Link> },
+                        { title: <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{project.projectId}</span> },
+                        { title: <span className="font-semibold text-slate-800 dark:text-slate-200">Fault Detection</span> },
                     ]}
                     className="mb-6"
                 />
@@ -65,8 +65,8 @@ export default function FaultDetection() {
                         <Text type="secondary">Pixel-perfect edge detection and structural anomaly mapping.</Text>
                     </div>
                     {!isScanning && (
-                        <Button type="primary" size="large" onClick={() => navigate(`/app/projects/${id}/recommendations`)}>
-                            Generate Resolutions
+                        <Button type="primary" size="large" onClick={() => navigate(`/app/projects/${id}/analysis`)}>
+                            Continue to Analysis Pipeline
                         </Button>
                     )}
                 </div>
@@ -85,11 +85,12 @@ export default function FaultDetection() {
                 <Card
                     bordered={false}
                     style={{
-                        borderRadius: 16,
-                        background: isDark ? '#1f1f1f' : '#ffffff',
-                        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.05)',
+                        borderRadius: 12,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.4)' : '0 4px 20px rgba(0,0,0,0.05)',
                     }}
-                    bodyStyle={{ padding: 0 }}
+                    styles={{ body: { padding: 0 } }}
                     className="overflow-hidden"
                 >
                     <div className="grid grid-cols-1 lg:grid-cols-4 min-h-[500px]">
@@ -149,8 +150,8 @@ export default function FaultDetection() {
                         </div>
 
                         {/* Sidebar Data */}
-                        <div className={`p-6 border-l ${isDark ? 'border-[#303030] bg-[#141414]' : 'border-gray-200 bg-gray-50'}`}>
-                            <div className="flex items-center gap-2 mb-6 pb-4 border-b border-gray-200 dark:border-[#303030]">
+                        <div className={`p-6 border-l ${isDark ? 'border-slate-800 bg-[#0B1120]' : 'border-gray-200 bg-gray-50'}`}>
+                            <div className="flex items-center gap-2 mb-6 pb-4 border-b border-gray-200 dark:border-slate-800">
                                 <NodeIndexOutlined className="text-xl text-blue-500" />
                                 <Title level={5} style={{ margin: 0 }}>Identified Faults</Title>
                             </div>
@@ -163,7 +164,7 @@ export default function FaultDetection() {
                             ) : (
                                 <div className="flex flex-col gap-4">
                                     {faults.map((f, index) => (
-                                        <div key={f.id} className="p-4 rounded-lg bg-white dark:bg-[#1f1f1f] border border-gray-200 dark:border-[#303030] shadow-sm relative overflow-hidden">
+                                        <div key={f.id} className="p-4 rounded-lg bg-white dark:bg-[#121C2E] border border-gray-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
                                             <div className="absolute top-0 left-0 w-1 h-full" style={{ backgroundColor: f.color }} />
                                             <div className="flex justify-between items-start mb-2 pl-2">
                                                 <Text strong>{index + 1}. {f.type}</Text>

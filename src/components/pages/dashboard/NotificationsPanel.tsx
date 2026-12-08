@@ -1,5 +1,5 @@
 // ============================================
-// Notifications Panel Component
+// Notifications Panel Component — Industrial Audit Stream
 // ============================================
 import { Card, Typography, List, Badge, Avatar } from 'antd';
 import { useTheme } from '@contexts/ThemeContext';
@@ -19,30 +19,30 @@ export default function NotificationsPanel() {
 
     const getIcon = (type: string) => {
         switch (type) {
-            case 'success': return <CheckCircleOutlined style={{ color: '#52c41a' }} />;
-            case 'info': return <InfoCircleOutlined style={{ color: '#1677ff' }} />;
-            case 'warning': return <WarningOutlined style={{ color: '#faad14' }} />;
-            case 'error': return <CloseCircleOutlined style={{ color: '#ff4d4f' }} />;
-            default: return <InfoCircleOutlined />;
+            case 'success': return <CheckCircleOutlined style={{ color: '#10b981', fontSize: 13 }} />;
+            case 'info': return <InfoCircleOutlined style={{ color: '#2563eb', fontSize: 13 }} />;
+            case 'warning': return <WarningOutlined style={{ color: '#f59e0b', fontSize: 13 }} />;
+            case 'error': return <CloseCircleOutlined style={{ color: '#ef4444', fontSize: 13 }} />;
+            default: return <InfoCircleOutlined style={{ fontSize: 13 }} />;
         }
     };
 
     const getBgColor = (type: string) => {
         if (isDark) {
             switch (type) {
-                case 'success': return 'rgba(82, 196, 26, 0.15)';
-                case 'info': return 'rgba(22, 119, 255, 0.15)';
-                case 'warning': return 'rgba(250, 173, 20, 0.15)';
-                case 'error': return 'rgba(255, 77, 79, 0.15)';
+                case 'success': return 'rgba(16, 185, 129, 0.12)';
+                case 'info': return 'rgba(37, 99, 235, 0.12)';
+                case 'warning': return 'rgba(245, 158, 11, 0.12)';
+                case 'error': return 'rgba(239, 68, 68, 0.12)';
                 default: return 'rgba(255, 255, 255, 0.05)';
             }
         } else {
             switch (type) {
-                case 'success': return '#f6ffed';
-                case 'info': return '#e6f4ff';
-                case 'warning': return '#fffbe6';
-                case 'error': return '#fff2f0';
-                default: return '#f5f5f5';
+                case 'success': return '#ecfdf5';
+                case 'info': return '#eff6ff';
+                case 'warning': return '#fffbeb';
+                case 'error': return '#fef2f2';
+                default: return '#f8fafc';
             }
         }
     };
@@ -51,47 +51,54 @@ export default function NotificationsPanel() {
         <Card
             bordered={false}
             style={{
-                borderRadius: 16,
-                background: isDark ? '#1f1f1f' : '#ffffff',
-                boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.05)',
-                height: '100%',
+                borderRadius: 8,
+                background: isDark ? '#0F1726' : '#ffffff',
+                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
             }}
-            bodyStyle={{ padding: '24px 0' }}
+            styles={{ body: { padding: '18px' } }}
         >
-            <div className="px-6 mb-4 flex justify-between items-center">
-                <Title level={4} style={{ margin: 0, fontSize: 16 }}>
-                    Notifications
-                </Title>
-                <Badge count={mockNotifications.filter(n => !n.read).length} />
+            <div className="mb-3 flex justify-between items-center">
+                <div>
+                    <Title level={5} style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
+                        System Activity Stream
+                    </Title>
+                    <Text type="secondary" className="text-xs">
+                        Audit events and inspection milestones
+                    </Text>
+                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                    {mockNotifications.filter(n => !n.read).length} UNREAD
+                </span>
             </div>
 
             <List
-                className="px-4"
                 itemLayout="horizontal"
-                dataSource={mockNotifications}
+                dataSource={mockNotifications.slice(0, 4)}
                 renderItem={(item) => (
-                    <List.Item className="border-b-0 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg px-2 transition-colors cursor-pointer">
+                    <List.Item className="border-b border-slate-100 dark:border-slate-800/80 px-1 py-2.5 transition-colors">
                         <List.Item.Meta
                             avatar={
                                 <Avatar
+                                    size="small"
                                     icon={getIcon(item.type)}
-                                    style={{ background: getBgColor(item.type) }}
+                                    style={{ background: getBgColor(item.type), marginTop: 2 }}
                                 />
                             }
                             title={
                                 <div className="flex justify-between items-center w-full">
-                                    <Text strong={!item.read} className={!item.read ? 'text-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-400'}>
+                                    <span className={`text-xs ${!item.read ? 'font-semibold text-slate-900 dark:text-slate-100' : 'font-medium text-slate-600 dark:text-slate-400'}`}>
                                         {item.title}
-                                    </Text>
-                                    {!item.read && <div className="w-2 h-2 rounded-full bg-blue-500" />}
+                                    </span>
+                                    {!item.read && <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />}
                                 </div>
                             }
                             description={
-                                <div className="flex flex-col mt-1">
-                                    <Text type="secondary" className="text-xs">{item.message}</Text>
-                                    <Text type="secondary" className="text-[10px] mt-1 opacity-70">
+                                <div className="flex flex-col mt-0.5">
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">{item.message}</span>
+                                    <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">
                                         {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
-                                    </Text>
+                                    </span>
                                 </div>
                             }
                         />
@@ -101,3 +108,4 @@ export default function NotificationsPanel() {
         </Card>
     );
 }
+

@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Card, Table, Typography, Tag, Button, Breadcrumb } from 'antd';
 import { HomeOutlined, RightOutlined } from '@ant-design/icons';
 import { useTheme } from '@contexts/ThemeContext';
@@ -81,8 +81,8 @@ export default function ModuleLanding({ title, description, targetSegment }: Mod
             <div className="max-w-6xl mx-auto pb-10 px-4">
                 <Breadcrumb
                     items={[
-                        { href: '/app', title: <HomeOutlined /> },
-                        { title: title },
+                        { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                        { title: <span className="font-semibold text-slate-800 dark:text-slate-200">{title}</span> },
                     ]}
                     className="mb-8"
                 />

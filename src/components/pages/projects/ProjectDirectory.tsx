@@ -6,7 +6,6 @@ import {
     Card,
     Table,
     Typography,
-    Tag,
     Button,
     Input,
     Select,
@@ -27,7 +26,6 @@ import {
     HomeOutlined,
     ReloadOutlined,
     FolderOpenOutlined,
-    FilterOutlined,
 } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTheme } from '@contexts/ThemeContext';
@@ -42,7 +40,7 @@ const { TextArea } = Input;
 export default function ProjectDirectory() {
     const { isDark } = useTheme();
     const navigate = useNavigate();
-    const { projects, updateProject, removeProject, resetToMock } = useProjectStore();
+    const { projects, isLoading, error, updateProject, removeProject, fetchProjects } = useProjectStore();
 
     // Filters state
     const [searchText, setSearchText] = useState('');
@@ -53,6 +51,7 @@ export default function ProjectDirectory() {
     // Edit modal state
     const [editingProject, setEditingProject] = useState<Project | null>(null);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [editForm] = Form.useForm();
 
     const filteredProjects = useMemo(() => {
@@ -89,63 +88,107 @@ export default function ProjectDirectory() {
         setIsEditModalOpen(true);
     };
 
-    const handleSaveEdit = () => {
-        editForm.validateFields().then((values) => {
+    const handleSaveEdit = async () => {
+        try {
+            const values = await editForm.validateFields();
             if (editingProject) {
-                updateProject(editingProject.id, {
-                    ...values,
-                    updatedAt: new Date().toISOString(),
-                });
-                message.success('Project details updated successfully');
+                setIsSaving(true);
+                await updateProject(editingProject.id, values);
+                message.success('Project details updated in Firestore');
                 setIsEditModalOpen(false);
                 setEditingProject(null);
             }
-        });
-    };
-
-    const handleDelete = (id: string) => {
-        removeProject(id);
-        message.success('Project removed from directory');
-    };
-
-    const getStatusTag = (status: ProjectStatus) => {
-        switch (status) {
-            case 'completed':
-                return <Tag color="success">Completed</Tag>;
-            case 'in-progress':
-                return <Tag color="processing">In Progress</Tag>;
-            case 'pending':
-                return <Tag color="warning">Pending Scan</Tag>;
-            case 'draft':
-                return <Tag color="default">Draft</Tag>;
-            default:
-                return <Tag>{status}</Tag>;
+        } catch (err: unknown) {
+            const errorMsg = err instanceof Error ? err.message : 'Validation failed';
+            message.error(errorMsg);
+        } finally {
+            setIsSaving(false);
         }
     };
 
-    const getPriorityTag = (priority: Priority) => {
-        const colors = {
-            critical: '#ff4d4f',
-            high: '#fa8c16',
-            medium: '#faad14',
-            low: '#52c41a',
-        };
-        return <Tag color={colors[priority]} className="capitalize font-semibold">{priority}</Tag>;
+    const handleDelete = async (id: string) => {
+        try {
+            await removeProject(id);
+            message.success('Project removed from Firestore directory');
+        } catch (err: unknown) {
+            const errorMsg = err instanceof Error ? err.message : 'Failed to delete project';
+            message.error(errorMsg);
+        }
+    };
+
+    const renderStatusBadge = (status: ProjectStatus) => {
+        switch (status) {
+            case 'completed':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        COMPLETED
+                    </span>
+                );
+            case 'in-progress':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                        IN PROGRESS
+                    </span>
+                );
+            case 'pending':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                        PENDING
+                    </span>
+                );
+            case 'draft':
+            default:
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                        DRAFT
+                    </span>
+                );
+        }
+    };
+
+    const renderPriorityBadge = (priority: Priority) => {
+        switch (priority) {
+            case 'critical':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+                        CRITICAL
+                    </span>
+                );
+            case 'high':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-400 border border-orange-200 dark:border-orange-800">
+                        HIGH
+                    </span>
+                );
+            case 'medium':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                        MEDIUM
+                    </span>
+                );
+            case 'low':
+            default:
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                        LOW
+                    </span>
+                );
+        }
     };
 
     const columns: ColumnsType<Project> = [
         {
-            title: 'Project ID & Name',
+            title: 'Project ID & Title',
             dataIndex: 'title',
             key: 'title',
             render: (text, record) => (
-                <div className="flex flex-col cursor-pointer group" onClick={() => navigate(`/app/projects/${record.id}`)}>
-                    <Text strong className="group-hover:text-blue-500 transition-colors">
+                <div className="flex flex-col cursor-pointer py-0.5" onClick={() => navigate(`/app/projects/${record.id}`)}>
+                    <Text strong className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {text}
                     </Text>
-                    <Text type="secondary" className="text-xs font-mono">
-                        {record.projectId}
-                    </Text>
+                    <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                        {record.projectId || `PRJ-${record.id.slice(0, 6).toUpperCase()}`}
+                    </span>
                 </div>
             ),
         },
@@ -154,20 +197,24 @@ export default function ProjectDirectory() {
             dataIndex: 'domain',
             key: 'domain',
             render: (domain: Domain) => (
-                <Tag color={domain === 'engineering' ? 'blue' : 'purple'} className="capitalize font-medium">
-                    {domain} R&D
-                </Tag>
+                <span className={`inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded ${
+                    domain === 'engineering'
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900'
+                        : 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-200 dark:border-purple-900'
+                }`}>
+                    {domain === 'engineering' ? 'ENGINEERING' : 'TEXTILE'}
+                </span>
             ),
         },
         {
-            title: 'Client / Organization',
+            title: 'Client / Org',
             dataIndex: 'client',
             key: 'client',
             render: (client, record) => (
-                <div>
-                    <div>{client || 'Internal'}</div>
+                <div className="text-xs">
+                    <div className="font-medium text-slate-700 dark:text-slate-300">{client || 'Internal Team'}</div>
                     {record.organization && (
-                        <div className="text-xs text-gray-400">{record.organization}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{record.organization}</div>
                     )}
                 </div>
             ),
@@ -178,10 +225,10 @@ export default function ProjectDirectory() {
             dataIndex: 'engineer',
             key: 'engineer',
             render: (engineer, record) => (
-                <div>
-                    <div>{engineer || 'Unassigned'}</div>
+                <div className="text-xs">
+                    <div className="font-medium text-slate-700 dark:text-slate-300">{engineer || 'Unassigned'}</div>
                     {record.department && (
-                        <div className="text-xs text-gray-400">{record.department}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{record.department}</div>
                     )}
                 </div>
             ),
@@ -191,13 +238,13 @@ export default function ProjectDirectory() {
             title: 'Priority',
             dataIndex: 'priority',
             key: 'priority',
-            render: (priority: Priority) => getPriorityTag(priority),
+            render: (priority: Priority) => renderPriorityBadge(priority),
         },
         {
             title: 'Status',
             dataIndex: 'status',
             key: 'status',
-            render: (status: ProjectStatus) => getStatusTag(status),
+            render: (status: ProjectStatus) => renderStatusBadge(status),
         },
         {
             title: 'Actions',
@@ -206,9 +253,11 @@ export default function ProjectDirectory() {
             render: (_, record) => (
                 <Space size="small">
                     <Button
-                        type="link"
+                        type="default"
                         size="small"
                         icon={<EyeOutlined />}
+                        aria-label={`View details for ${record.title}`}
+                        className="text-xs border-slate-200 dark:border-slate-700"
                         onClick={() => navigate(`/app/projects/${record.id}`)}
                     >
                         View
@@ -216,7 +265,8 @@ export default function ProjectDirectory() {
                     <Button
                         type="text"
                         size="small"
-                        icon={<EditOutlined />}
+                        icon={<EditOutlined className="text-slate-500" />}
+                        aria-label={`Edit project ${record.title}`}
                         onClick={() => handleOpenEdit(record)}
                     />
                     <Popconfirm
@@ -227,7 +277,7 @@ export default function ProjectDirectory() {
                         cancelText="No"
                         okButtonProps={{ danger: true }}
                     >
-                        <Button type="text" danger size="small" icon={<DeleteOutlined />} />
+                        <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label={`Delete project ${record.title}`} />
                     </Popconfirm>
                 </Space>
             ),
@@ -236,46 +286,49 @@ export default function ProjectDirectory() {
 
     return (
         <ErrorBoundary>
-            <div className="max-w-7xl mx-auto pb-10 space-y-6">
+            <div className="max-w-7xl mx-auto pb-8 space-y-5">
                 {/* Header & Breadcrumb */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
                     <div>
                         <Breadcrumb
                             items={[
-                                { title: <Link to="/app"><HomeOutlined className="mr-1" /> Home</Link> },
-                                { title: 'Project Directory' },
+                                { title: <Link to="/app" className="text-slate-500"><HomeOutlined className="mr-1" /> Home</Link> },
+                                { title: <span className="font-semibold text-slate-700 dark:text-slate-300">Project Directory</span> },
                             ]}
-                            className="mb-2"
+                            className="mb-1.5 text-xs"
                         />
-                        <div className="flex items-center gap-3">
-                            <Title level={2} style={{ margin: 0, fontWeight: 700 }}>
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <Title level={3} style={{ margin: 0, fontWeight: 700, fontSize: '20px' }} className="text-slate-900 dark:text-slate-100">
                                 Project Directory
                             </Title>
-                            <Tag color="blue" className="font-semibold px-2.5 py-0.5">
-                                {projects.length} Total Projects
-                            </Tag>
+                            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
+                                {projects.length} PROJECTS
+                            </span>
                         </div>
-                        <Text type="secondary" className="text-sm">
-                            Complete catalog of active R&D specimen inspections, parametric models, and audit logs.
+                        <Text type="secondary" className="text-xs text-slate-500 dark:text-slate-400">
+                            Active manufacturing inspection projects, parametric models, and compliance dossiers
                         </Text>
                     </div>
 
                     <Space wrap>
                         <Button
                             icon={<ReloadOutlined />}
-                            onClick={() => {
-                                resetToMock();
-                                message.info('Reset projects to default demo dataset');
+                            size="middle"
+                            loading={isLoading}
+                            onClick={async () => {
+                                await fetchProjects();
+                                message.success('Project directory refreshed from Firestore');
                             }}
+                            className="text-xs"
                         >
-                            Reset Demo Data
+                            Refresh
                         </Button>
                         <Button
                             type="primary"
                             icon={<PlusOutlined />}
-                            size="large"
+                            size="middle"
                             onClick={() => navigate('/app/projects/new')}
-                            style={{ background: 'linear-gradient(135deg, #1677ff 0%, #0958d9 100%)' }}
+                            className="bg-blue-600 hover:bg-blue-700 text-xs font-medium"
                         >
                             Create New Project
                         </Button>
@@ -285,31 +338,35 @@ export default function ProjectDirectory() {
                 {/* Filter & Search Bar */}
                 <Card
                     bordered={false}
-                    className="shadow-sm"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 16,
+                        borderRadius: 8,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                        boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                     }}
+                    styles={{ body: { padding: '16px 18px' } }}
                 >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Search Query</Text>
+                            <Text type="secondary" className="text-[11px] uppercase font-semibold text-slate-400 block mb-1">Search Directory</Text>
                             <Input
-                                placeholder="Search by name, ID, client, engineer..."
-                                prefix={<SearchOutlined className="text-gray-400" />}
+                                placeholder="Search by name, ID, engineer..."
+                                prefix={<SearchOutlined className="text-slate-400" />}
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
                                 allowClear
+                                size="middle"
+                                style={{ borderRadius: 6 }}
                             />
                         </div>
 
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Domain Filter</Text>
+                            <Text type="secondary" className="text-[11px] uppercase font-semibold text-slate-400 block mb-1">Domain</Text>
                             <Select
                                 value={domainFilter}
                                 onChange={setDomainFilter}
                                 className="w-full"
+                                size="middle"
                                 options={[
                                     { value: 'all', label: 'All Domains' },
                                     { value: 'engineering', label: 'Engineering R&D' },
@@ -319,11 +376,12 @@ export default function ProjectDirectory() {
                         </div>
 
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Status Filter</Text>
+                            <Text type="secondary" className="text-[11px] uppercase font-semibold text-slate-400 block mb-1">Status</Text>
                             <Select
                                 value={statusFilter}
                                 onChange={setStatusFilter}
                                 className="w-full"
+                                size="middle"
                                 options={[
                                     { value: 'all', label: 'All Statuses' },
                                     { value: 'in-progress', label: 'In Progress' },
@@ -335,11 +393,12 @@ export default function ProjectDirectory() {
                         </div>
 
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Priority Filter</Text>
+                            <Text type="secondary" className="text-[11px] uppercase font-semibold text-slate-400 block mb-1">Priority</Text>
                             <Select
                                 value={priorityFilter}
                                 onChange={setPriorityFilter}
                                 className="w-full"
+                                size="middle"
                                 options={[
                                     { value: 'all', label: 'All Priorities' },
                                     { value: 'critical', label: 'Critical' },
@@ -355,35 +414,49 @@ export default function ProjectDirectory() {
                 {/* Projects Table */}
                 <Card
                     bordered={false}
-                    className="shadow-sm"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 16,
+                        borderRadius: 8,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                        boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                     }}
+                    styles={{ body: { padding: '16px 0 0 0' } }}
                 >
-                    {filteredProjects.length === 0 ? (
+                    {filteredProjects.length === 0 && !isLoading ? (
                         <div className="py-12 text-center">
-                            <Empty description="No projects match your search/filter criteria." />
-                            <Button
-                                className="mt-4"
-                                onClick={() => {
-                                    setSearchText('');
-                                    setDomainFilter('all');
-                                    setStatusFilter('all');
-                                    setPriorityFilter('all');
-                                }}
-                            >
-                                Clear Filters
-                            </Button>
+                            <Empty description={projects.length === 0 ? "No projects found in Firestore. Create your first project!" : "No projects match your search/filter criteria."} />
+                            {projects.length === 0 ? (
+                                <Button
+                                    type="primary"
+                                    className="mt-4 bg-blue-600"
+                                    onClick={() => navigate('/app/projects/new')}
+                                >
+                                    Create First Project
+                                </Button>
+                            ) : (
+                                <Button
+                                    className="mt-4"
+                                    size="small"
+                                    onClick={() => {
+                                        setSearchText('');
+                                        setDomainFilter('all');
+                                        setStatusFilter('all');
+                                        setPriorityFilter('all');
+                                    }}
+                                >
+                                    Clear Filters
+                                </Button>
+                            )}
                         </div>
                     ) : (
                         <Table
                             columns={columns}
                             dataSource={filteredProjects}
                             rowKey="id"
+                            loading={isLoading}
                             pagination={{ pageSize: 10, showTotal: (total) => `Showing ${total} projects` }}
                             className="overflow-x-auto"
+                            size="middle"
                         />
                     )}
                 </Card>
@@ -396,9 +469,11 @@ export default function ProjectDirectory() {
                     onCancel={() => {
                         setIsEditModalOpen(false);
                         setEditingProject(null);
+                        editForm.resetFields();
                     }}
                     okText="Save Changes"
                     width={640}
+                    destroyOnClose={true}
                 >
                     <Form form={editForm} layout="vertical" className="mt-4">
                         <Form.Item name="title" label="Project Title" rules={[{ required: true, message: 'Title is required' }]}>
@@ -463,3 +538,4 @@ export default function ProjectDirectory() {
         </ErrorBoundary>
     );
 }
+

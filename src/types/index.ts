@@ -3,13 +3,30 @@
 // ============================================
 
 // ---- User & Auth ----
+export type UserRole = 'ADMIN' | 'PROJECT_MANAGER' | 'ENGINEER' | 'RESEARCHER' | 'VIEWER' | 'admin' | 'researcher' | 'viewer' | 'lead-engineer' | 'qc-inspector' | 'cad-specialist';
+export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'active' | 'inactive';
+
 export interface User {
     id: string;
+    uid?: string;
     name: string;
     email: string;
-    role: 'admin' | 'researcher' | 'viewer';
+    role: UserRole | string;
+    status?: UserStatus | string;
     department?: string;
-    createdAt: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface UserFirestoreDocument {
+    uid: string;
+    name: string;
+    email: string;
+    role: 'ADMIN' | 'PROJECT_MANAGER' | 'ENGINEER' | 'RESEARCHER' | 'VIEWER';
+    status: 'ACTIVE' | 'INACTIVE';
+    department?: string;
+    createdAt: unknown;
+    updatedAt: unknown;
 }
 
 export interface LoginCredentials {
@@ -21,7 +38,8 @@ export interface RegisterPayload {
     name: string;
     email: string;
     password: string;
-    role?: 'researcher' | 'viewer' | 'admin';
+    role?: UserRole | string;
+    department?: string;
 }
 
 export interface AuthResponse {

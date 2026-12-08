@@ -19,34 +19,144 @@ import type {
     DashboardStats,
 } from '@app-types/index';
 
+import { useAuthStore } from '@store/authStore';
+
 // ---- Auth ----
 export const authApi = {
-    login: (credentials: LoginCredentials) =>
-        apiClient.post<ApiResponse<AuthResponse>>(API_ENDPOINTS.AUTH.LOGIN, credentials),
+    login: async (credentials: LoginCredentials): Promise<{ data: ApiResponse<AuthResponse> }> => {
+        const { user, token } = await useAuthStore.getState().login(credentials);
+        return {
+            data: {
+                success: true,
+                data: { user, token },
+                message: 'Authentication successful',
+            },
+        };
+    },
 
-    register: (payload: RegisterPayload) =>
-        apiClient.post<ApiResponse<AuthResponse>>(API_ENDPOINTS.AUTH.REGISTER, payload),
+    register: async (payload: RegisterPayload): Promise<{ data: ApiResponse<AuthResponse> }> => {
+        const { user, token } = await useAuthStore.getState().register(payload);
+        return {
+            data: {
+                success: true,
+                data: { user, token },
+                message: 'Account created successfully',
+            },
+        };
+    },
+
+    sendPasswordReset: async (email: string): Promise<{ data: ApiResponse<{ success: boolean }> }> => {
+        await useAuthStore.getState().sendPasswordReset(email);
+        return {
+            data: {
+                success: true,
+                data: { success: true },
+                message: 'Password reset link sent to your email',
+            },
+        };
+    },
+
+    logout: async (): Promise<void> => {
+        await useAuthStore.getState().logout();
+    },
 };
+
+import { projectService } from '@services/projectService';
+import { employeeService } from '@services/employeeService';
+import { userService } from '@services/userService';
+import { workLogService } from '@services/workLogService';
+import { timeLogService } from '@services/timeLogService';
+import { activityLogService } from '@services/activityLogService';
+
+export { projectService, employeeService, userService, workLogService, timeLogService, activityLogService };
 
 // ---- Projects ----
 export const projectApi = {
-    getAll: () =>
-        apiClient.get<ApiResponse<Project[]>>(API_ENDPOINTS.PROJECTS),
+    getAll: async (): Promise<{ data: ApiResponse<Project[]> }> => {
+        const data = await projectService.getProjects();
+        return {
+            data: {
+                success: true,
+                data,
+                message: 'Projects retrieved successfully',
+            },
+        };
+    },
 
-    getById: (id: string) =>
-        apiClient.get<ApiResponse<Project>>(API_ENDPOINTS.PROJECT(id)),
+    getById: async (id: string): Promise<{ data: ApiResponse<Project> }> => {
+        const data = await projectService.getProjectById(id);
+        if (!data) throw new Error(`Project ${id} not found`);
+        return {
+            data: {
+                success: true,
+                data,
+                message: 'Project retrieved successfully',
+            },
+        };
+    },
 
-    create: (payload: CreateProjectPayload) =>
-        apiClient.post<ApiResponse<Project>>(API_ENDPOINTS.PROJECTS, payload),
+    create: async (payload: CreateProjectPayload): Promise<{ data: ApiResponse<Project> }> => {
+        const userId = useAuthStore.getState().user?.id || 'sys-user';
+        const data = await projectService.createProject(payload, userId);
+        return {
+            data: {
+                success: true,
+                data,
+                message: 'Project created successfully',
+            },
+        };
+    },
 
-    update: (id: string, data: Partial<Project>) =>
-        apiClient.put<ApiResponse<Project>>(API_ENDPOINTS.PROJECT(id), data),
+    update: async (id: string, data: Partial<Project>): Promise<{ data: ApiResponse<Project> }> => {
+        await projectService.updateProject(id, data);
+        const updated = await projectService.getProjectById(id);
+        return {
+            data: {
+                success: true,
+                data: updated as Project,
+                message: 'Project updated successfully',
+            },
+        };
+    },
 
-    delete: (id: string) =>
-        apiClient.delete<ApiResponse<void>>(API_ENDPOINTS.PROJECT(id)),
+    delete: async (id: string): Promise<{ data: ApiResponse<void> }> => {
+        await projectService.deleteProject(id);
+        return {
+            data: {
+                success: true,
+                data: undefined,
+                message: 'Project deleted successfully',
+            },
+        };
+    },
 
-    getStats: () =>
-        apiClient.get<ApiResponse<DashboardStats>>(`${API_ENDPOINTS.PROJECTS}/stats`),
+    getStats: async (): Promise<{ data: ApiResponse<DashboardStats> }> => {
+        const projects = await projectService.getProjects();
+        const totalProjects = projects.length;
+        const engineeringCount = projects.filter((p) => p.domain === 'engineering').length;
+        const textileCount = projects.filter((p) => p.domain === 'textile').length;
+        const completedCount = projects.filter((p) => p.status === 'completed').length;
+        const pendingTasksCount = projects.filter((p) => p.status === 'in-progress' || p.status === 'pending' || p.status === 'draft').length;
+
+        const stats: DashboardStats = {
+            totalProjects,
+            engineeringCount,
+            textileCount,
+            aiAnalysesCount: projects.filter((p) => (p.currentStep && p.currentStep >= 3) || (p.faultsCount && p.faultsCount > 0)).length,
+            cadModelsCount: projects.filter((p) => p.cadStatus === 'generated' || p.cadStatus === 'verified').length,
+            simulationsCount: projects.filter((p) => p.simulationStatus === 'passed' || p.simulationStatus === 'failed').length,
+            certificatesCount: completedCount,
+            pendingTasksCount,
+        };
+
+        return {
+            data: {
+                success: true,
+                data: stats,
+                message: 'Dashboard statistics calculated',
+            },
+        };
+    },
 };
 
 // ---- Upload ----

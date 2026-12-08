@@ -1,24 +1,22 @@
 // ============================================
-// Activity Logs & Comprehensive Audit Trail
+// Activity Logs & Comprehensive Audit Trail — Connected to Firestore
 // ============================================
 import { useState, useMemo } from 'react';
 import {
     Card,
     Table,
     Typography,
-    Tag,
     Button,
     Input,
     Select,
-    Space,
     Breadcrumb,
     Timeline,
     Radio,
+    Spin,
 } from 'antd';
 import {
     SearchOutlined,
     HomeOutlined,
-    HistoryOutlined,
     CheckCircleFilled,
     RobotOutlined,
     BoxPlotOutlined,
@@ -27,6 +25,7 @@ import {
     CloudUploadOutlined,
     UserOutlined,
     FileDoneOutlined,
+    SyncOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { useTheme } from '@contexts/ThemeContext';
@@ -39,7 +38,7 @@ const { Title, Text } = Typography;
 
 export default function ActivityLogs() {
     const { isDark } = useTheme();
-    const { activityLogs } = useManagementStore();
+    const { activityLogs, isLoadingActivityLogs, fetchActivityLogs } = useManagementStore();
 
     const [searchText, setSearchText] = useState('');
     const [typeFilter, setTypeFilter] = useState('all');
@@ -75,6 +74,8 @@ export default function ActivityLogs() {
                 return <CheckCircleFilled className="text-blue-600" />;
             case 'user_login':
                 return <UserOutlined className="text-gray-400" />;
+            case 'work_logged':
+                return <FileDoneOutlined className="text-emerald-500" />;
             default:
                 return <FileDoneOutlined className="text-blue-500" />;
         }
@@ -96,6 +97,8 @@ export default function ActivityLogs() {
                 return 'geekblue';
             case 'user_login':
                 return 'default';
+            case 'work_logged':
+                return 'green';
             default:
                 return 'blue';
         }
@@ -103,62 +106,62 @@ export default function ActivityLogs() {
 
     const columns: ColumnsType<ActivityLog> = [
         {
-            title: 'Action & Event',
+            title: 'ACTION & EVENT',
             dataIndex: 'action',
             key: 'action',
             render: (action, record) => (
                 <div className="flex items-center gap-2">
                     {getActivityIcon(record.type)}
-                    <Text strong>{action}</Text>
+                    <span className="font-semibold text-xs text-slate-900 dark:text-slate-100">{action}</span>
                 </div>
             ),
         },
         {
-            title: 'User / Specialist',
+            title: 'SPECIALIST',
             dataIndex: 'user',
             key: 'user',
             render: (user) => (
-                <div className="flex items-center gap-1.5">
-                    <UserOutlined className="text-xs text-gray-400" />
+                <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    <UserOutlined className="text-xs text-slate-400" />
                     <span>{user}</span>
                 </div>
             ),
         },
         {
-            title: 'Project Context',
+            title: 'PROJECT CONTEXT',
             dataIndex: 'project',
             key: 'project',
             render: (proj, record) => (
                 record.projectId ? (
-                    <Link to={`/app/projects/${record.projectId}`} className="text-blue-500 hover:underline">
+                    <Link to={`/app/projects/${record.projectId}`} className="text-blue-600 dark:text-blue-400 hover:underline text-xs font-medium">
                         {proj}
                     </Link>
                 ) : (
-                    <span>{proj}</span>
+                    <span className="text-xs text-slate-500">{proj}</span>
                 )
             ),
         },
         {
-            title: 'Event Category',
+            title: 'CATEGORY',
             dataIndex: 'type',
             key: 'type',
             render: (type: ActivityType) => (
-                <Tag color={getActivityColor(type)} className="capitalize text-xs">
-                    {type.replace(/_/g, ' ')}
-                </Tag>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                    {String(type || 'event').replace(/_/g, ' ')}
+                </span>
             ),
         },
         {
-            title: 'Time',
+            title: 'RELATIVE TIME',
             dataIndex: 'time',
             key: 'time',
-            render: (t) => <span className="text-xs text-gray-400">{t}</span>,
+            render: (t) => <span className="text-xs text-slate-400 font-mono">{t}</span>,
         },
         {
-            title: 'Timestamp',
+            title: 'TIMESTAMP (UTC)',
             dataIndex: 'timestamp',
             key: 'timestamp',
-            render: (ts) => <span className="font-mono text-xs text-gray-500">{ts ? ts.replace('T', ' ').slice(0, 19) : '-'}</span>,
+            render: (ts) => <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{ts ? ts.replace('T', ' ').slice(0, 19) : '-'}</span>,
             responsive: ['lg'],
         },
     ];
@@ -167,52 +170,64 @@ export default function ActivityLogs() {
         <ErrorBoundary>
             <div className="max-w-7xl mx-auto pb-12 space-y-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div>
                         <Breadcrumb
                             items={[
-                                { title: <Link to="/app"><HomeOutlined className="mr-1" /> Home</Link> },
-                                { title: 'Management' },
-                                { title: 'Activity Logs' },
+                                { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                                { title: <span className="text-slate-500 dark:text-slate-400">Workforce</span> },
+                                { title: <span className="font-semibold text-slate-800 dark:text-slate-200">Activity Logs</span> },
                             ]}
                             className="mb-2"
                         />
                         <div className="flex items-center gap-3">
-                            <Title level={2} style={{ margin: 0, fontWeight: 700 }}>
-                                System Activity & Audit Trail
+                            <Title level={2} style={{ margin: 0, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                                System Audit & Activity Logs
                             </Title>
-                            <Tag color="blue" className="font-semibold px-2.5 py-0.5">
-                                {activityLogs.length} Events Logged
-                            </Tag>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                {activityLogs.length} AUDIT EVENTS
+                            </span>
                         </div>
-                        <Text type="secondary" className="text-sm">
+                        <Text type="secondary" className="text-sm mt-1 block">
                             Immutable audit trail tracking all AI pipeline invocations, CAD reconstructions, and specialist actions.
                         </Text>
                     </div>
 
-                    <Radio.Group
-                        value={viewMode}
-                        onChange={(e) => setViewMode(e.target.value)}
-                        buttonStyle="solid"
-                    >
-                        <Radio.Button value="table">Table View</Radio.Button>
-                        <Radio.Button value="timeline">Timeline View</Radio.Button>
-                    </Radio.Group>
+                    <div className="flex items-center gap-3">
+                        <Button
+                            icon={<SyncOutlined spin={isLoadingActivityLogs} />}
+                            size="middle"
+                            onClick={() => fetchActivityLogs()}
+                            className="font-medium text-xs rounded"
+                        >
+                            Sync Cloud
+                        </Button>
+                        <Radio.Group
+                            value={viewMode}
+                            onChange={(e) => setViewMode(e.target.value)}
+                            buttonStyle="solid"
+                            className="font-mono text-xs"
+                        >
+                            <Radio.Button value="table">Table View</Radio.Button>
+                            <Radio.Button value="timeline">Timeline View</Radio.Button>
+                        </Radio.Group>
+                    </div>
                 </div>
 
                 {/* Filters */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 16,
+                        background: isDark ? '#0f172a' : '#ffffff',
+                    }}
+                    styles={{
+                        body: { padding: '16px' }
                     }}
                 >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Search Query</Text>
+                            <Text type="secondary" className="text-xs mb-1 block font-mono">SEARCH QUERY</Text>
                             <Input
                                 placeholder="Search by action, specialist, or project..."
                                 prefix={<SearchOutlined className="text-gray-400" />}
@@ -222,7 +237,7 @@ export default function ActivityLogs() {
                             />
                         </div>
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Event Type Filter</Text>
+                            <Text type="secondary" className="text-xs mb-1 block font-mono">EVENT CATEGORY FILTER</Text>
                             <Select
                                 value={typeFilter}
                                 onChange={setTypeFilter}
@@ -236,6 +251,7 @@ export default function ActivityLogs() {
                                     { value: 'simulation_completed', label: 'Simulation Completed' },
                                     { value: 'report_generated', label: 'Report Generated' },
                                     { value: 'certificate_generated', label: 'Certificate Generated' },
+                                    { value: 'work_logged', label: 'Work / Task Logged' },
                                     { value: 'user_login', label: 'User Login' },
                                 ]}
                             />
@@ -245,12 +261,13 @@ export default function ActivityLogs() {
 
                 {/* Content */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 20,
+                        background: isDark ? '#0f172a' : '#ffffff',
+                    }}
+                    styles={{
+                        body: { padding: '16px' }
                     }}
                 >
                     {viewMode === 'table' ? (
@@ -258,32 +275,44 @@ export default function ActivityLogs() {
                             columns={columns}
                             dataSource={filteredLogs}
                             rowKey="id"
+                            loading={isLoadingActivityLogs}
                             pagination={{ pageSize: 10 }}
                             className="overflow-x-auto"
                         />
                     ) : (
                         <div className="p-4">
-                            <Timeline
-                                mode="left"
-                                items={filteredLogs.map((log) => ({
-                                    color: getActivityColor(log.type),
-                                    dot: getActivityIcon(log.type),
-                                    children: (
-                                        <div className="mb-4">
-                                            <div className="flex items-center gap-2">
-                                                <Text strong className="text-sm">{log.action}</Text>
-                                                <Tag color={getActivityColor(log.type)} className="text-[10px] capitalize">
-                                                    {log.type.replace(/_/g, ' ')}
-                                                </Tag>
-                                                <Text type="secondary" className="text-xs">{log.time}</Text>
+                            {isLoadingActivityLogs && activityLogs.length === 0 ? (
+                                <div className="text-center py-12">
+                                    <Spin size="large" />
+                                    <div className="text-xs font-mono text-slate-500 mt-2">Loading audit events from Firestore...</div>
+                                </div>
+                            ) : filteredLogs.length === 0 ? (
+                                <div className="text-center py-12 text-slate-400 text-xs font-mono">
+                                    No audit trail events matching current filter.
+                                </div>
+                            ) : (
+                                <Timeline
+                                    mode="left"
+                                    items={filteredLogs.map((log) => ({
+                                        color: getActivityColor(log.type),
+                                        dot: getActivityIcon(log.type),
+                                        children: (
+                                            <div className="mb-4">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">{log.action}</span>
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                                        {String(log.type || 'event').replace(/_/g, ' ')}
+                                                    </span>
+                                                    <span className="text-[11px] font-mono text-slate-400">{log.time}</span>
+                                                </div>
+                                                <div className="text-xs text-slate-500 mt-0.5">
+                                                    Specialist: <strong>{log.user}</strong> • Project: <em>{log.project}</em>
+                                                </div>
                                             </div>
-                                            <div className="text-xs text-gray-500 mt-0.5">
-                                                By <strong>{log.user}</strong> on project: <em>{log.project}</em>
-                                            </div>
-                                        </div>
-                                    ),
-                                }))}
-                            />
+                                        ),
+                                    }))}
+                                />
+                            )}
                         </div>
                     )}
                 </Card>

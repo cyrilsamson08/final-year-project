@@ -69,39 +69,39 @@ export default function StepDetails({ initialData, onNext }: StepDetailsProps) {
       <Title level={4} className="mb-6">Project Details</Title>
       <Form layout="vertical" onFinish={handleSubmit(onSubmit)}>
 
-        <Row gutter={16}>
-          <Col span={12}>
+        <Row gutter={[16, 8]}>
+          <Col xs={24} md={12}>
             <Form.Item label="Project Name" validateStatus={errors.title ? 'error' : ''} help={errors.title?.message}>
               <Controller name="title" control={control} render={({ field }) => <Input {...field} placeholder="Enter project name" size="large" />} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Project ID (Auto-Generated)">
               <Controller name="projectId" control={control} render={({ field }) => <Input {...field} readOnly disabled size="large" />} />
             </Form.Item>
           </Col>
         </Row>
 
-        <Row gutter={16}>
-          <Col span={12}>
+        <Row gutter={[16, 8]}>
+          <Col xs={24} md={12}>
             <Form.Item label="Client Name" validateStatus={errors.client ? 'error' : ''} help={errors.client?.message}>
               <Controller name="client" control={control} render={({ field }) => <Input {...field} placeholder="Client company name" size="large" />} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Organization" validateStatus={errors.organization ? 'error' : ''} help={errors.organization?.message}>
               <Controller name="organization" control={control} render={({ field }) => <Input {...field} placeholder="Client organization" size="large" />} />
             </Form.Item>
           </Col>
         </Row>
 
-        <Row gutter={16}>
-          <Col span={12}>
+        <Row gutter={[16, 8]}>
+          <Col xs={24} md={12}>
             <Form.Item label="Lead Engineer" validateStatus={errors.engineer ? 'error' : ''} help={errors.engineer?.message}>
               <Controller name="engineer" control={control} render={({ field }) => <Input {...field} size="large" />} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Department" validateStatus={errors.department ? 'error' : ''} help={errors.department?.message}>
               <Controller name="department" control={control} render={({ field }) => <Input {...field} placeholder="e.g. Mechanical, Textile QC" size="large" />} />
             </Form.Item>
@@ -112,11 +112,11 @@ export default function StepDetails({ initialData, onNext }: StepDetailsProps) {
           <Controller name="description" control={control} render={({ field }) => <TextArea {...field} rows={4} placeholder="Describe the scope and objective of this project." />} />
         </Form.Item>
 
-        <Row gutter={16}>
-          <Col span={8}>
+        <Row gutter={[16, 8]}>
+          <Col xs={24} sm={12} md={8}>
             <Form.Item label="Priority">
               <Controller name="priority" control={control} render={({ field }) => (
-                <Select {...field} size="large">
+                <Select {...field} size="large" className="w-full">
                   <Select.Option value="low">Low</Select.Option>
                   <Select.Option value="medium">Medium</Select.Option>
                   <Select.Option value="high">High</Select.Option>
@@ -125,12 +125,12 @@ export default function StepDetails({ initialData, onNext }: StepDetailsProps) {
               )} />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} sm={12} md={8}>
             <Form.Item label="Start Date" validateStatus={errors.startDate ? 'error' : ''} help={errors.startDate?.message?.toString()}>
               <Controller name="startDate" control={control} render={({ field }) => <DatePicker {...field} className="w-full" size="large" />} />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} sm={12} md={8}>
             <Form.Item label="Expected End Date" validateStatus={errors.expectedEndDate ? 'error' : ''} help={errors.expectedEndDate?.message?.toString()}>
               <Controller name="expectedEndDate" control={control} render={({ field }) => <DatePicker {...field} className="w-full" size="large" />} />
             </Form.Item>

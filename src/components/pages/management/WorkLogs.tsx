@@ -1,38 +1,32 @@
 // ============================================
-// Work Logs Management Page
+// Work Logs Management Page — Connected to Firestore
 // ============================================
 import { useState, useMemo } from 'react';
 import {
     Card,
     Table,
     Typography,
-    Tag,
     Button,
     Input,
     Select,
-    Space,
     Modal,
     Form,
     Breadcrumb,
     Popconfirm,
     message,
-    Row,
-    Col,
-    Statistic,
 } from 'antd';
 import {
     SearchOutlined,
     PlusOutlined,
-    ClockCircleOutlined,
-    CheckCircleOutlined,
     DeleteOutlined,
     HomeOutlined,
-    FilterOutlined,
+    SyncOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { useTheme } from '@contexts/ThemeContext';
 import { useManagementStore } from '@store/managementStore';
 import { useProjectStore } from '@store/projectStore';
+import { useAuthStore } from '@store/authStore';
 import ErrorBoundary from '@components/common/ErrorBoundary';
 import StatCard from '@components/common/StatCard';
 import type { ColumnsType } from 'antd/es/table';
@@ -43,7 +37,15 @@ const { TextArea } = Input;
 
 export default function WorkLogs() {
     const { isDark } = useTheme();
-    const { workLogs, addWorkLog, deleteWorkLog, employees, addActivityLog } = useManagementStore();
+    const { user } = useAuthStore();
+    const {
+        workLogs,
+        isLoadingWorkLogs,
+        addWorkLog,
+        deleteWorkLog,
+        fetchWorkLogs,
+        employees,
+    } = useManagementStore();
     const { projects } = useProjectStore();
 
     const [searchText, setSearchText] = useState('');
@@ -51,6 +53,7 @@ export default function WorkLogs() {
     const [employeeFilter, setEmployeeFilter] = useState('all');
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [form] = Form.useForm();
 
     const filteredLogs = useMemo(() => {
@@ -70,16 +73,18 @@ export default function WorkLogs() {
     }, [workLogs, searchText, projectFilter, employeeFilter]);
 
     const totalHours = useMemo(() => {
-        return workLogs.reduce((sum, log) => sum + (log.hours || 0), 0);
+        return workLogs.reduce((sum, log) => sum + (Number(log.hours) || 0), 0);
     }, [workLogs]);
 
-    const handleCreateLog = () => {
-        form.validateFields().then((values) => {
+    const handleCreateLog = async () => {
+        try {
+            const values = await form.validateFields();
+            setIsSaving(true);
+
             const targetProject = projects.find((p) => p.id === values.projectId);
             const targetEmployee = employees.find((e) => e.name === values.employeeName);
 
-            const newLog: WorkLog = {
-                id: `wl-${Date.now()}`,
+            const newLogPayload: Partial<WorkLog> = {
                 employeeId: targetEmployee?.employeeId || 'EMP-1001',
                 employeeName: values.employeeName,
                 projectId: values.projectId,
@@ -91,98 +96,108 @@ export default function WorkLogs() {
                 task: values.task,
                 description: values.description || '',
                 status: values.status || 'approved',
-                createdAt: new Date().toISOString(),
             };
 
-            addWorkLog(newLog);
+            await addWorkLog(newLogPayload, user?.uid);
 
-            addActivityLog({
-                id: `act-${Date.now()}`,
-                user: newLog.employeeName,
-                action: `Logged ${newLog.hours}h work`,
-                project: newLog.projectTitle,
-                projectId: newLog.projectId,
-                type: 'work_logged',
-                time: 'Just now',
-                timestamp: new Date().toISOString(),
-            });
-
-            message.success('Work log created and linked to project!');
+            message.success('Work log created and synced to Firestore!');
             setIsAddModalOpen(false);
             form.resetFields();
-        });
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to save work log';
+            message.error(msg);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        try {
+            await deleteWorkLog(id);
+            message.success('Work log removed from Firestore');
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to delete work log';
+            message.error(msg);
+        }
     };
 
     const columns: ColumnsType<WorkLog> = [
         {
-            title: 'Date',
+            title: 'DATE',
             dataIndex: 'date',
             key: 'date',
-            render: (date) => <span className="font-mono text-xs">{date}</span>,
+            render: (date) => <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{date}</span>,
         },
         {
-            title: 'Employee',
+            title: 'SPECIALIST',
             dataIndex: 'employeeName',
             key: 'employeeName',
-            render: (name) => <Text strong>{name}</Text>,
+            render: (name) => <span className="font-semibold text-slate-900 dark:text-slate-100">{name}</span>,
         },
         {
-            title: 'Associated Project',
+            title: 'PROJECT',
             dataIndex: 'projectTitle',
             key: 'projectTitle',
             render: (title, record) => (
-                <Link to={`/app/projects/${record.projectId}`} className="text-blue-500 hover:underline">
+                <Link to={`/app/projects/${record.projectId}`} className="text-blue-600 dark:text-blue-400 hover:underline font-medium text-xs">
                     {title}
                 </Link>
             ),
         },
         {
-            title: 'Hours',
+            title: 'DURATION',
             dataIndex: 'hours',
             key: 'hours',
             render: (hours, record) => (
                 <div>
-                    <Tag color="blue" className="font-semibold">{hours} hrs</Tag>
-                    <div className="text-[10px] text-gray-400 mt-0.5">{record.startTime} - {record.endTime}</div>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        {hours} HRS
+                    </span>
+                    <div className="text-[10px] font-mono text-slate-400 mt-0.5">{record.startTime} - {record.endTime}</div>
                 </div>
             ),
         },
         {
-            title: 'Task & Description',
+            title: 'TASK & DESCRIPTION',
             key: 'task',
             render: (_, record) => (
                 <div>
-                    <div className="font-medium text-sm">{record.task}</div>
-                    <div className="text-xs text-gray-400 line-clamp-1">{record.description}</div>
+                    <div className="font-medium text-xs text-slate-800 dark:text-slate-200">{record.task}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{record.description}</div>
                 </div>
             ),
         },
         {
-            title: 'Status',
+            title: 'STATUS',
             dataIndex: 'status',
             key: 'status',
             render: (status) => (
-                <Tag color={status === 'approved' ? 'success' : status === 'submitted' ? 'processing' : 'warning'} className="capitalize">
-                    {status}
-                </Tag>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border ${
+                    status === 'approved'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        : status === 'submitted'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                        : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                }`}>
+                    {String(status || 'SUBMITTED').toUpperCase()}
+                </span>
             ),
         },
         {
-            title: 'Actions',
+            title: 'ACTIONS',
             key: 'actions',
             align: 'right',
+            fixed: 'right',
+            width: 130,
             render: (_, record) => (
                 <Popconfirm
                     title="Delete Log"
-                    description="Are you sure you want to delete this log entry?"
-                    onConfirm={() => {
-                        deleteWorkLog(record.id);
-                        message.success('Work log removed');
-                    }}
+                    description="Are you sure you want to delete this log entry from Firestore?"
+                    onConfirm={() => handleDelete(record.id)}
                     okText="Yes"
                     cancelText="No"
                 >
-                    <Button type="text" danger size="small" icon={<DeleteOutlined />} />
+                    <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label={`Delete work log for ${record.task}`} />
                 </Popconfirm>
             ),
         },
@@ -192,41 +207,51 @@ export default function WorkLogs() {
         <ErrorBoundary>
             <div className="max-w-7xl mx-auto pb-12 space-y-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div>
                         <Breadcrumb
                             items={[
-                                { title: <Link to="/app"><HomeOutlined className="mr-1" /> Home</Link> },
-                                { title: 'Management' },
-                                { title: 'Work Logs' },
+                                { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                                { title: <span className="text-slate-500 dark:text-slate-400">Workforce</span> },
+                                { title: <span className="font-semibold text-slate-800 dark:text-slate-200">Work Logs</span> },
                             ]}
                             className="mb-2"
                         />
                         <div className="flex items-center gap-3">
-                            <Title level={2} style={{ margin: 0, fontWeight: 700 }}>
-                                R&D Work Logs
+                            <Title level={2} style={{ margin: 0, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                                Engineering Work Logs
                             </Title>
-                            <Tag color="blue" className="font-semibold px-2.5 py-0.5">
-                                {totalHours.toFixed(1)} Total Logged Hours
-                            </Tag>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                {totalHours.toFixed(1)} TOTAL HOURS
+                            </span>
                         </div>
-                        <Text type="secondary" className="text-sm">
+                        <Text type="secondary" className="text-sm mt-1 block">
                             Track engineering inspection hours, research procedures, and team allocation per project.
                         </Text>
                     </div>
 
-                    <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        size="large"
-                        onClick={() => {
-                            form.resetFields();
-                            setIsAddModalOpen(true);
-                        }}
-                        style={{ background: 'linear-gradient(135deg, #1677ff 0%, #0958d9 100%)' }}
-                    >
-                        Log Project Work
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            icon={<SyncOutlined spin={isLoadingWorkLogs} />}
+                            size="middle"
+                            onClick={() => fetchWorkLogs()}
+                            className="font-medium text-xs rounded"
+                        >
+                            Sync Cloud
+                        </Button>
+                        <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            size="middle"
+                            className="font-medium text-xs rounded"
+                            onClick={() => {
+                                form.resetFields();
+                                setIsAddModalOpen(true);
+                            }}
+                        >
+                            Log Project Work
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Stat Cards */}
@@ -244,7 +269,7 @@ export default function WorkLogs() {
                         value={workLogs.length}
                         color="#52c41a"
                         icon="folder"
-                        change="All Approved"
+                        change="All Synchronized"
                         trend="up"
                     />
                     <StatCard
@@ -259,17 +284,18 @@ export default function WorkLogs() {
 
                 {/* Filters */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 16,
+                        background: isDark ? '#0f172a' : '#ffffff',
+                    }}
+                    styles={{
+                        body: { padding: '16px' }
                     }}
                 >
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Search Query</Text>
+                            <Text type="secondary" className="text-xs mb-1 block font-mono">SEARCH QUERY</Text>
                             <Input
                                 placeholder="Search tasks, descriptions..."
                                 prefix={<SearchOutlined className="text-gray-400" />}
@@ -319,7 +345,9 @@ export default function WorkLogs() {
                         columns={columns}
                         dataSource={filteredLogs}
                         rowKey="id"
+                        loading={isLoadingWorkLogs}
                         pagination={{ pageSize: 10 }}
+                        scroll={{ x: 'max-content' }}
                         className="overflow-x-auto"
                     />
                 </Card>
@@ -329,8 +357,13 @@ export default function WorkLogs() {
                     title="Log Project Work Time"
                     open={isAddModalOpen}
                     onOk={handleCreateLog}
-                    onCancel={() => setIsAddModalOpen(false)}
-                    okText="Submit Log"
+                    confirmLoading={isSaving}
+                    onCancel={() => {
+                        setIsAddModalOpen(false);
+                        form.resetFields();
+                    }}
+                    okText="Submit to Firestore"
+                    destroyOnClose={true}
                 >
                     <Form form={form} layout="vertical" className="mt-4">
                         <Form.Item

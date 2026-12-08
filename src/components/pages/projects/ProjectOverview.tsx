@@ -19,31 +19,20 @@ import {
     Modal,
     Form,
     Input,
-    Select,
     message,
-    Row,
-    Col,
-    Divider,
     Alert,
+    Spin,
 } from 'antd';
 import {
     HomeOutlined,
-    EditOutlined,
     PlusOutlined,
-    EyeOutlined,
     RobotOutlined,
     BoxPlotOutlined,
     RadarChartOutlined,
     FilePdfOutlined,
     SafetyCertificateOutlined,
-    ClockCircleOutlined,
-    TeamOutlined,
-    CheckCircleOutlined,
-    ScanOutlined,
     DownloadOutlined,
     CodeOutlined,
-    HistoryOutlined,
-    WarningOutlined,
 } from '@ant-design/icons';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -56,14 +45,13 @@ import {
     CartesianGrid,
     Tooltip as RechartsTooltip,
     Legend,
-    AreaChart,
-    Area,
 } from 'recharts';
 import { useTheme } from '@contexts/ThemeContext';
 import { useProjectStore } from '@store/projectStore';
 import { useManagementStore } from '@store/managementStore';
+import { useAuthStore } from '@store/authStore';
 import ErrorBoundary from '@components/common/ErrorBoundary';
-import type { Project, WorkLog, ProjectStatus, Priority, CADItem } from '@app-types/index';
+import type { WorkLog } from '@app-types/index';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -97,8 +85,9 @@ export default function ProjectOverview() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { isDark } = useTheme();
-    const { projects, updateProject } = useProjectStore();
-    const { workLogs, addWorkLog, activityLogs, addActivityLog, employees } = useManagementStore();
+    const { user } = useAuthStore();
+    const { projects, isLoading } = useProjectStore();
+    const { workLogs, addWorkLog, activityLogs } = useManagementStore();
 
     const [activeTab, setActiveTab] = useState('overview');
 
@@ -125,6 +114,17 @@ export default function ProjectOverview() {
         );
     }, [activityLogs, project]);
 
+    if (isLoading && !project) {
+        return (
+            <div className="py-24 text-center">
+                <div className="flex flex-col items-center gap-3">
+                    <Spin size="large" />
+                    <span className="text-slate-500 text-xs font-mono">Loading project from Firestore...</span>
+                </div>
+            </div>
+        );
+    }
+
     if (!project) {
         return (
             <div className="py-20 text-center">
@@ -136,10 +136,10 @@ export default function ProjectOverview() {
         );
     }
 
-    const handleCreateWorkLog = () => {
-        logForm.validateFields().then((values) => {
-            const newLog: WorkLog = {
-                id: `wl-${Date.now()}`,
+    const handleCreateWorkLog = async () => {
+        try {
+            const values = await logForm.validateFields();
+            const newLog: Partial<WorkLog> = {
                 employeeId: values.employeeId || 'EMP-1001',
                 employeeName: values.employeeName || project.engineer || 'Lead Engineer',
                 projectId: project.id,
@@ -151,25 +151,17 @@ export default function ProjectOverview() {
                 task: values.task,
                 description: values.description || '',
                 status: 'approved',
-                createdAt: new Date().toISOString(),
             };
 
-            addWorkLog(newLog);
-            addActivityLog({
-                id: `act-${Date.now()}`,
-                user: newLog.employeeName,
-                action: 'Work Logged',
-                project: project.title,
-                projectId: project.id,
-                type: 'work_logged',
-                time: 'Just now',
-                timestamp: new Date().toISOString(),
-            });
+            await addWorkLog(newLog, user?.uid);
 
-            message.success('Work log created and linked to project!');
+            message.success('Work log created and linked to project in Firestore!');
             setIsWorkLogModalOpen(false);
             logForm.resetFields();
-        });
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to create work log';
+            message.error(msg);
+        }
     };
 
     // Mock Simulation Chart Data
@@ -253,11 +245,12 @@ export default function ProjectOverview() {
                 {/* Main Tabbed Container */}
                 <Card
                     bordered={false}
-                    className="shadow-sm"
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 20,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+                        borderRadius: 8,
+                        boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                     }}
                 >
                     <Tabs
@@ -313,7 +306,7 @@ export default function ProjectOverview() {
                                             </Paragraph>
                                         </div>
 
-                                        <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#1f1f1f] border border-gray-200 dark:border-gray-800">
+                                        <div className="p-4 rounded-md bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
                                             <div className="flex justify-between items-center mb-2">
                                                 <Text strong>Inspection Pipeline Progress</Text>
                                                 <Text type="secondary">{project.status === 'completed' ? '100% (Certified)' : '75% (In Progress)'}</Text>
@@ -339,7 +332,7 @@ export default function ProjectOverview() {
                                             </Button>
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-[#1a1a1a]">
+                                            <div className="p-4 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">
                                                         {project.engineer ? project.engineer.split(' ').map(n => n[0]).join('') : 'LE'}
@@ -351,7 +344,7 @@ export default function ProjectOverview() {
                                                     <Tag color="blue" className="ml-auto">Principal</Tag>
                                                 </div>
                                             </div>
-                                            <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-[#1a1a1a]">
+                                            <div className="p-4 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold">
                                                         QC
@@ -393,6 +386,7 @@ export default function ProjectOverview() {
                                             ]}
                                             rowKey="id"
                                             pagination={false}
+                                            scroll={{ x: 'max-content' }}
                                             columns={[
                                                 { title: 'Component Name', dataIndex: 'name', key: 'name', render: (t) => <Text strong>{t}</Text> },
                                                 { title: 'Material', dataIndex: 'material', key: 'material' },
@@ -459,7 +453,7 @@ export default function ProjectOverview() {
                                                 Open Full CAD Environment
                                             </Button>
                                         </div>
-                                        <div className="h-72 w-full rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-black/5 relative">
+                                        <div className="h-72 w-full rounded-md overflow-hidden border border-slate-200 dark:border-slate-800 bg-black/5 relative">
                                             <SimpleCADViewer domain={project.domain} />
                                             <div className="absolute top-3 left-3 bg-black/60 text-white text-xs px-3 py-1 rounded-full backdrop-blur-md">
                                                 Interactive 3D Viewport (Rotate & Zoom)
@@ -507,12 +501,13 @@ export default function ProjectOverview() {
                                             </Button>
                                         </div>
                                         {projectWorkLogs.length === 0 ? (
-                                            <Empty description="No work logs recorded for this project yet." />
+                                             <Empty description="No work logs recorded for this project yet." />
                                         ) : (
                                             <Table
                                                 dataSource={projectWorkLogs}
                                                 rowKey="id"
                                                 pagination={{ pageSize: 5 }}
+                                                scroll={{ x: 'max-content' }}
                                                 columns={[
                                                     { title: 'Date', dataIndex: 'date', key: 'date' },
                                                     { title: 'Employee', dataIndex: 'employeeName', key: 'employeeName', render: (t) => <Text strong>{t}</Text> },
@@ -547,14 +542,14 @@ export default function ProjectOverview() {
                                             </Space>
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-[#1a1a1a]">
+                                            <div className="p-4 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
                                                 <Text strong className="block mb-1">Formal PDF Diagnostic Report</Text>
                                                 <Text type="secondary" className="text-xs block mb-3">Structured inspection document with Gemini RCA, CV contours & FEA charts.</Text>
                                                 <Button size="small" icon={<FilePdfOutlined />} onClick={() => navigate(`/app/projects/${project.id}/report`)}>
                                                     Preview Report
                                                 </Button>
                                             </div>
-                                            <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-[#1a1a1a]">
+                                            <div className="p-4 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
                                                 <Text strong className="block mb-1">Authenticity Certificate</Text>
                                                 <Text type="secondary" className="text-xs block mb-3">Cryptographically sealed clearance certificate with verifiable QR payload.</Text>
                                                 <Button size="small" type="primary" icon={<SafetyCertificateOutlined />} onClick={() => navigate(`/app/projects/${project.id}/certificate`)}>
@@ -638,7 +633,7 @@ export default function ProjectOverview() {
                     okText="Close"
                     width={680}
                 >
-                    <div className="p-4 rounded-xl bg-gray-900 text-green-400 font-mono text-xs overflow-x-auto max-h-96">
+                    <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-emerald-400 font-mono text-xs overflow-x-auto max-h-96">
                         <pre>{JSON.stringify(jsonExportSample, null, 2)}</pre>
                     </div>
                     <div className="mt-3 flex justify-end">

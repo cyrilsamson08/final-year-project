@@ -6,7 +6,6 @@ import {
     Card,
     Table,
     Typography,
-    Tag,
     Button,
     Input,
     Select,
@@ -25,7 +24,6 @@ import {
     DeleteOutlined,
     HomeOutlined,
     UserOutlined,
-    TeamOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { useTheme } from '@contexts/ThemeContext';
@@ -39,7 +37,7 @@ const { Title, Text } = Typography;
 
 export default function Employees() {
     const { isDark } = useTheme();
-    const { employees, addEmployee, updateEmployee, deleteEmployee } = useManagementStore();
+    const { employees, isLoadingEmployees, addEmployee, updateEmployee, deleteEmployee } = useManagementStore();
     const { projects } = useProjectStore();
 
     const [searchText, setSearchText] = useState('');
@@ -47,6 +45,7 @@ export default function Employees() {
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
     const [form] = Form.useForm();
 
     const filteredEmployees = useMemo(() => {
@@ -64,32 +63,45 @@ export default function Employees() {
         });
     }, [employees, searchText, departmentFilter]);
 
-    const handleSave = () => {
-        form.validateFields().then((values) => {
+    const handleSave = async () => {
+        try {
+            const values = await form.validateFields();
+            setIsSaving(true);
             if (editingEmployee) {
-                updateEmployee(editingEmployee.id, values);
-                message.success('Employee details updated');
+                await updateEmployee(editingEmployee.id, values);
+                message.success('Specialist details updated in Firestore');
             } else {
-                const newEmp: Employee = {
-                    id: `emp-${Date.now()}`,
-                    employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
-                    name: values.name,
-                    email: values.email,
+                await addEmployee({
+                    name: values.name.trim(),
+                    email: values.email.trim(),
                     department: values.department,
-                    designation: values.designation,
+                    designation: values.designation.trim(),
                     role: values.role || 'researcher',
                     status: values.status || 'active',
                     assignedProjects: values.assignedProjects || [],
-                    joinedDate: new Date().toISOString().split('T')[0],
                     phone: values.phone || '+1 (555) 000-1234',
-                };
-                addEmployee(newEmp);
-                message.success('New employee added to roster');
+                });
+                message.success('New specialist added to Firestore roster');
             }
             setIsAddModalOpen(false);
             setEditingEmployee(null);
             form.resetFields();
-        });
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Validation or save failed';
+            message.error(msg);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        try {
+            await deleteEmployee(id);
+            message.success('Specialist removed from Firestore roster');
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to delete specialist';
+            message.error(msg);
+        }
     };
 
     const handleOpenEdit = (emp: Employee) => {
@@ -100,91 +112,106 @@ export default function Employees() {
 
     const columns: ColumnsType<Employee> = [
         {
-            title: 'Employee ID & Name',
+            title: 'SPECIALIST & ID',
             dataIndex: 'name',
             key: 'name',
             render: (name, record) => (
                 <div className="flex items-center gap-3">
-                    <Avatar style={{ backgroundColor: '#1677ff' }} icon={<UserOutlined />}>
+                    <Avatar className="bg-blue-600 text-white font-mono text-xs font-semibold rounded" icon={<UserOutlined />}>
                         {name.split(' ').map((n: string) => n[0]).join('')}
                     </Avatar>
                     <div className="flex flex-col">
-                        <Text strong>{name}</Text>
-                        <Text type="secondary" className="text-xs font-mono">{record.employeeId}</Text>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{name}</span>
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">{record.employeeId}</span>
                     </div>
                 </div>
             ),
         },
         {
-            title: 'Email',
+            title: 'EMAIL',
             dataIndex: 'email',
             key: 'email',
-            render: (email) => <Text copyable className="text-xs font-mono">{email}</Text>,
+            render: (email) => <span className="text-xs font-mono text-slate-600 dark:text-slate-400">{email}</span>,
         },
         {
-            title: 'Department',
+            title: 'DEPARTMENT',
             dataIndex: 'department',
             key: 'department',
-            render: (dept) => <Tag color="blue">{dept}</Tag>,
+            render: (dept) => (
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    {dept}
+                </span>
+            ),
         },
         {
-            title: 'Designation & Role',
+            title: 'DESIGNATION & ROLE',
             key: 'designation',
             render: (_, record) => (
                 <div>
-                    <div>{record.designation}</div>
-                    <Tag color="cyan" className="capitalize text-[10px] mt-0.5">{record.role.replace('-', ' ')}</Tag>
+                    <div className="text-xs font-medium text-slate-800 dark:text-slate-200">{record.designation}</div>
+                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 mt-0.5">
+                        {record.role.replace('-', ' ')}
+                    </span>
                 </div>
             ),
         },
         {
-            title: 'Assigned Projects',
+            title: 'ASSIGNED PROJECTS',
             dataIndex: 'assignedProjects',
             key: 'assignedProjects',
             render: (assigned: string[]) => (
                 <div className="flex flex-wrap gap-1 max-w-xs">
                     {assigned && assigned.length > 0 ? (
                         assigned.map((p, i) => (
-                            <Tag key={i} color="geekblue" className="text-[10px]">
+                            <span key={i} className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                                 {p.length > 22 ? `${p.slice(0, 20)}...` : p}
-                            </Tag>
+                            </span>
                         ))
                     ) : (
-                        <Text type="secondary" className="text-xs">None</Text>
+                        <span className="text-xs text-slate-400 font-mono">None</span>
                     )}
                 </div>
             ),
         },
         {
-            title: 'Status',
+            title: 'STATUS',
             dataIndex: 'status',
             key: 'status',
             render: (status) => (
-                <Tag color={status === 'active' ? 'success' : status === 'on-leave' ? 'warning' : 'default'} className="capitalize">
-                    {status.replace('-', ' ')}
-                </Tag>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border ${
+                    status === 'active'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        : status === 'on-leave'
+                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                }`}>
+                    {status.replace('-', ' ').toUpperCase()}
+                </span>
             ),
         },
         {
-            title: 'Actions',
+            title: 'ACTIONS',
             key: 'actions',
             align: 'right',
+            fixed: 'right',
+            width: 130,
             render: (_, record) => (
                 <Space size="small">
                     <Button
                         type="text"
                         size="small"
-                        icon={<EditOutlined />}
+                        icon={<EditOutlined className="text-slate-500 hover:text-blue-600" />}
+                        aria-label={`Edit specialist ${record.name}`}
                         onClick={() => handleOpenEdit(record)}
                     />
                     <Popconfirm
-                        title="Remove Employee"
-                        description="Remove this employee from directory?"
-                        onConfirm={() => deleteEmployee(record.id)}
+                        title="Remove Specialist"
+                        description="Remove this specialist from active roster?"
+                        onConfirm={() => handleDelete(record.id)}
                         okText="Yes"
                         cancelText="No"
                     >
-                        <Button type="text" danger size="small" icon={<DeleteOutlined />} />
+                        <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label={`Delete specialist ${record.name}`} />
                     </Popconfirm>
                 </Space>
             ),
@@ -197,39 +224,39 @@ export default function Employees() {
         <ErrorBoundary>
             <div className="max-w-7xl mx-auto pb-12 space-y-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div>
                         <Breadcrumb
                             items={[
-                                { title: <Link to="/app"><HomeOutlined className="mr-1" /> Home</Link> },
-                                { title: 'Management' },
-                                { title: 'Employees' },
+                                { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                                { title: <span className="text-slate-500 dark:text-slate-400">Workforce</span> },
+                                { title: <span className="font-semibold text-slate-800 dark:text-slate-200">Specialists Roster</span> },
                             ]}
                             className="mb-2"
                         />
                         <div className="flex items-center gap-3">
-                            <Title level={2} style={{ margin: 0, fontWeight: 700 }}>
-                                Employees & R&D Specialists
+                            <Title level={2} style={{ margin: 0, fontWeight: 700, letterSpacing: '-0.02em' }}>
+                                Specialists & Engineering Roster
                             </Title>
-                            <Tag color="blue" className="font-semibold px-2.5 py-0.5">
-                                {employees.length} Specialists
-                            </Tag>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                {employees.length} SPECIALISTS
+                            </span>
                         </div>
-                        <Text type="secondary" className="text-sm">
-                            Manage lab engineers, quality control analysts, and assigned research portfolios.
+                        <Text type="secondary" className="text-sm mt-1 block">
+                            Manage lab researchers, quality control engineers, and assigned project allocations.
                         </Text>
                     </div>
 
                     <Button
                         type="primary"
                         icon={<PlusOutlined />}
-                        size="large"
+                        size="middle"
+                        className="font-medium text-xs rounded"
                         onClick={() => {
                             setEditingEmployee(null);
                             form.resetFields();
                             setIsAddModalOpen(true);
                         }}
-                        style={{ background: 'linear-gradient(135deg, #1677ff 0%, #0958d9 100%)' }}
                     >
                         Add Specialist
                     </Button>
@@ -237,17 +264,19 @@ export default function Employees() {
 
                 {/* Filters */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 16,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        borderRadius: 8,
+                    }}
+                    styles={{
+                        body: { padding: '16px' }
                     }}
                 >
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div>
-                            <Text type="secondary" className="text-xs mb-1 block">Search Query</Text>
+                            <Text type="secondary" className="text-xs mb-1 block font-mono">SEARCH QUERY</Text>
                             <Input
                                 placeholder="Search by name, ID, email, title..."
                                 prefix={<SearchOutlined className="text-gray-400" />}
@@ -273,20 +302,23 @@ export default function Employees() {
 
                 {/* Table */}
                 <Card
-                    bordered={false}
-                    className="shadow-sm"
+                    bordered
+                    className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 20,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        borderRadius: 8,
+                    }}
+                    styles={{
+                        body: { padding: '16px' }
                     }}
                 >
                     <Table
                         columns={columns}
                         dataSource={filteredEmployees}
                         rowKey="id"
+                        loading={isLoadingEmployees}
                         pagination={{ pageSize: 10 }}
-                        className="overflow-x-auto"
+                        scroll={{ x: 'max-content' }}
                     />
                 </Card>
 
@@ -294,12 +326,15 @@ export default function Employees() {
                 <Modal
                     title={editingEmployee ? 'Edit Specialist Details' : 'Add New R&D Specialist'}
                     open={isAddModalOpen}
+                    confirmLoading={isSaving}
                     onOk={handleSave}
                     onCancel={() => {
                         setIsAddModalOpen(false);
                         setEditingEmployee(null);
+                        form.resetFields();
                     }}
                     okText="Save"
+                    destroyOnClose={true}
                 >
                     <Form form={form} layout="vertical" className="mt-4">
                         <Form.Item name="name" label="Full Name" rules={[{ required: true, message: 'Name is required' }]}>

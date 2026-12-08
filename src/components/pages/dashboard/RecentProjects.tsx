@@ -1,7 +1,7 @@
 // ============================================
 // Recent Projects Table Component — Live Store Data
 // ============================================
-import { Card, Table, Typography, Tag, Button, Space } from 'antd';
+import { Card, Table, Typography, Tag, Button, Progress } from 'antd';
 import { useTheme } from '@contexts/ThemeContext';
 import { useProjectStore } from '@store/projectStore';
 import { EyeOutlined, ArrowRightOutlined } from '@ant-design/icons';
@@ -16,49 +16,51 @@ export default function RecentProjects() {
     const navigate = useNavigate();
     const projects = useProjectStore((s) => s.projects);
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
+    const renderStatusBadge = (status: string) => {
+        switch (status?.toLowerCase()) {
             case 'completed':
-                return 'success';
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        COMPLETED
+                    </span>
+                );
             case 'in-progress':
-                return 'processing';
+            case 'active':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                        IN PROGRESS
+                    </span>
+                );
+            case 'under-review':
+            case 'review':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                        UNDER REVIEW
+                    </span>
+                );
             case 'pending':
-                return 'warning';
             default:
-                return 'default';
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                        PENDING
+                    </span>
+                );
         }
-    };
-
-    const getDomainColor = (domain: string) => {
-        return domain === 'engineering' ? 'blue' : 'purple';
     };
 
     const columns: ColumnsType<Project> = [
         {
-            title: 'Project Name',
+            title: 'Project ID & Name',
             dataIndex: 'title',
             key: 'title',
             render: (text, record) => (
-                <div className="flex flex-col cursor-pointer" onClick={() => navigate(`/app/projects/${record.id}`)}>
-                    <Text strong className="hover:text-blue-500 transition-colors">
+                <div className="flex flex-col cursor-pointer py-0.5" onClick={() => navigate(`/app/projects/${record.id}`)}>
+                    <Text strong className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {text}
                     </Text>
-                    <Text type="secondary" className="text-xs">
-                        {record.projectId}
-                    </Text>
-                </div>
-            ),
-        },
-        {
-            title: 'Client / Org',
-            dataIndex: 'client',
-            key: 'client',
-            render: (client, record) => (
-                <div>
-                    <div>{client || 'Internal'}</div>
-                    {record.organization && (
-                        <div className="text-xs text-gray-400">{record.organization}</div>
-                    )}
+                    <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                        {record.projectId || `PRJ-${record.id.slice(0, 6).toUpperCase()}`}
+                    </span>
                 </div>
             ),
         },
@@ -67,9 +69,27 @@ export default function RecentProjects() {
             dataIndex: 'domain',
             key: 'domain',
             render: (domain) => (
-                <Tag color={getDomainColor(domain)} className="capitalize font-medium">
-                    {domain} R&D
-                </Tag>
+                <span className={`inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded ${
+                    domain === 'engineering'
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900'
+                        : 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-200 dark:border-purple-900'
+                }`}>
+                    {domain === 'engineering' ? 'ENGINEERING' : 'TEXTILE'}
+                </span>
+            ),
+            responsive: ['sm'],
+        },
+        {
+            title: 'Lead / Client',
+            dataIndex: 'client',
+            key: 'client',
+            render: (client, record) => (
+                <div className="text-xs">
+                    <div className="font-medium text-slate-700 dark:text-slate-300">{client || 'Internal Team'}</div>
+                    {record.organization && (
+                        <div className="text-[11px] text-slate-400 font-mono">{record.organization}</div>
+                    )}
+                </div>
             ),
             responsive: ['md'],
         },
@@ -77,20 +97,18 @@ export default function RecentProjects() {
             title: 'Status',
             dataIndex: 'status',
             key: 'status',
-            render: (status) => (
-                <Tag color={getStatusColor(status)} className="capitalize">
-                    {status.replace('-', ' ')}
-                </Tag>
-            ),
+            render: (status) => renderStatusBadge(status),
         },
         {
             title: 'Action',
             key: 'action',
+            align: 'right',
             render: (_, record) => (
                 <Button
-                    type="link"
-                    icon={<EyeOutlined />}
+                    type="default"
                     size="small"
+                    icon={<EyeOutlined />}
+                    className="text-xs border-slate-200 dark:border-slate-700"
                     onClick={() => navigate(`/app/projects/${record.id}`)}
                 >
                     View
@@ -103,25 +121,26 @@ export default function RecentProjects() {
         <Card
             bordered={false}
             style={{
-                borderRadius: 20,
-                background: isDark ? 'rgba(24, 24, 27, 0.4)' : '#ffffff',
-                border: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)'}`,
-                boxShadow: isDark ? '0 10px 40px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.02)',
+                borderRadius: 8,
+                background: isDark ? '#0F1726' : '#ffffff',
+                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
             }}
-            styles={{ body: { padding: '20px 0' } }}
+            styles={{ body: { padding: '18px 0 0 0' } }}
         >
-            <div className="px-6 mb-4 flex justify-between items-center">
+            <div className="px-5 mb-3 flex justify-between items-center">
                 <div>
-                    <Title level={5} style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>
+                    <Title level={5} style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
                         Recent R&D Projects
                     </Title>
                     <Text type="secondary" className="text-xs">
-                        Active prototype validations and topological scan pipelines
+                        Active inspection pipelines and defect classification dossiers
                     </Text>
                 </div>
                 <Button
-                    type="text"
-                    className="text-[#06B6D4] hover:text-[#2563EB] font-medium text-sm flex items-center gap-1"
+                    type="link"
+                    size="small"
+                    className="text-blue-600 dark:text-blue-400 font-medium text-xs flex items-center gap-1 p-0"
                     onClick={() => navigate('/app/projects')}
                 >
                     View All ({projects.length}) <ArrowRightOutlined />
@@ -133,11 +152,12 @@ export default function RecentProjects() {
                 dataSource={projects.slice(0, 5)}
                 pagination={false}
                 rowKey="id"
-                scroll={{ x: 600 }}
-                className="enterprise-table"
-                size="middle"
+                scroll={{ x: 500 }}
+                size="small"
+                className="overflow-hidden"
             />
         </Card>
     );
 }
+
 

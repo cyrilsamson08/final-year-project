@@ -1,15 +1,14 @@
 // ============================================
-// Textile R&D Domain View
+// Textile R&D Domain View — Vision Diagnostics & Fabric Inspection
 // ============================================
 import { useMemo } from 'react';
-import { Card, Table, Typography, Tag, Button, Space, Breadcrumb } from 'antd';
+import { Card, Table, Typography, Button, Space, Breadcrumb } from 'antd';
 import {
     ScanOutlined,
     PlusOutlined,
     EyeOutlined,
     SafetyCertificateOutlined,
     HomeOutlined,
-    FileDoneOutlined,
 } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTheme } from '@contexts/ThemeContext';
@@ -25,6 +24,7 @@ export default function TextileRD() {
     const { isDark } = useTheme();
     const navigate = useNavigate();
     const projects = useProjectStore((s) => s.projects);
+    const isLoading = useProjectStore((s) => s.isLoading);
 
     const textileProjects = useMemo(() => {
         return projects.filter((p) => p.domain === 'textile');
@@ -38,19 +38,43 @@ export default function TextileRD() {
         return { total, inProgress, completed, certified };
     }, [textileProjects]);
 
+    const renderStatusBadge = (status: string) => {
+        switch (status?.toLowerCase()) {
+            case 'completed':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        COMPLETED
+                    </span>
+                );
+            case 'in-progress':
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                        IN PROGRESS
+                    </span>
+                );
+            case 'pending':
+            default:
+                return (
+                    <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                        PENDING
+                    </span>
+                );
+        }
+    };
+
     const columns: ColumnsType<Project> = [
         {
             title: 'Project Details',
             dataIndex: 'title',
             key: 'title',
             render: (text, record) => (
-                <div className="flex flex-col cursor-pointer" onClick={() => navigate(`/app/projects/${record.id}`)}>
-                    <Text strong className="hover:text-purple-500 transition-colors text-sm">
+                <div className="flex flex-col cursor-pointer py-0.5" onClick={() => navigate(`/app/projects/${record.id}`)}>
+                    <Text strong className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {text}
                     </Text>
-                    <Text type="secondary" className="text-xs font-mono">
-                        {record.projectId}
-                    </Text>
+                    <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                        {record.projectId || `PRJ-${record.id.slice(0, 6).toUpperCase()}`}
+                    </span>
                 </div>
             ),
         },
@@ -59,9 +83,9 @@ export default function TextileRD() {
             dataIndex: 'client',
             key: 'client',
             render: (client, record) => (
-                <div>
-                    <div>{client || 'Internal Mill'}</div>
-                    {record.organization && <div className="text-xs text-gray-400">{record.organization}</div>}
+                <div className="text-xs">
+                    <div className="font-medium text-slate-700 dark:text-slate-300">{client || 'Internal Mill'}</div>
+                    {record.organization && <div className="text-[11px] text-slate-400 font-mono">{record.organization}</div>}
                 </div>
             ),
         },
@@ -69,22 +93,23 @@ export default function TextileRD() {
             title: 'Lead Fabric Analyst',
             dataIndex: 'engineer',
             key: 'engineer',
+            render: (engineer) => <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">{engineer || 'Unassigned'}</span>,
         },
         {
-            title: 'Components Tested',
+            title: 'Tested Swatches',
             dataIndex: 'componentsCount',
             key: 'componentsCount',
-            render: (count) => <Tag color="purple">{count || 1} Specimen Swatches</Tag>,
+            render: (count) => (
+                <span className="inline-flex items-center text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                    {count || 1} SWATCHES
+                </span>
+            ),
         },
         {
             title: 'Quality Status',
             dataIndex: 'status',
             key: 'status',
-            render: (status) => (
-                <Tag color={status === 'completed' ? 'green' : status === 'in-progress' ? 'purple' : 'gold'} className="capitalize font-medium">
-                    {status.replace('-', ' ')}
-                </Tag>
-            ),
+            render: (status) => renderStatusBadge(status),
         },
         {
             title: 'Actions',
@@ -93,17 +118,19 @@ export default function TextileRD() {
             render: (_, record) => (
                 <Space size="small">
                     <Button
-                        type="link"
+                        type="default"
                         size="small"
                         icon={<EyeOutlined />}
+                        className="text-xs border-slate-200 dark:border-slate-700"
                         onClick={() => navigate(`/app/projects/${record.id}`)}
                     >
                         Overview
                     </Button>
                     <Button
-                        type="dashed"
+                        type="default"
                         size="small"
                         icon={<ScanOutlined />}
+                        className="text-xs border-slate-200 dark:border-slate-700 text-purple-600 dark:text-purple-400"
                         onClick={() => navigate(`/app/projects/${record.id}/analysis`)}
                     >
                         Fabric Scan
@@ -112,6 +139,7 @@ export default function TextileRD() {
                         type="default"
                         size="small"
                         icon={<SafetyCertificateOutlined />}
+                        className="text-xs border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400"
                         onClick={() => navigate(`/app/projects/${record.id}/certificate`)}
                     >
                         Certificate
@@ -123,28 +151,28 @@ export default function TextileRD() {
 
     return (
         <ErrorBoundary>
-            <div className="max-w-7xl mx-auto pb-10 space-y-6">
+            <div className="max-w-7xl mx-auto pb-8 space-y-5">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
                     <div>
                         <Breadcrumb
                             items={[
-                                { title: <Link to="/app"><HomeOutlined className="mr-1" /> Home</Link> },
-                                { title: <Link to="/app/projects">Domains</Link> },
-                                { title: 'Textile R&D' },
+                                { title: <Link to="/app" className="text-slate-500"><HomeOutlined className="mr-1" /> Home</Link> },
+                                { title: <Link to="/app/projects" className="text-slate-500">Workspace</Link> },
+                                { title: <span className="font-semibold text-slate-700 dark:text-slate-300">Textile R&D</span> },
                             ]}
-                            className="mb-2"
+                            className="mb-1.5 text-xs"
                         />
-                        <div className="flex items-center gap-3">
-                            <Title level={2} style={{ margin: 0, fontWeight: 700 }}>
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <Title level={3} style={{ margin: 0, fontWeight: 700, fontSize: '20px' }} className="text-slate-900 dark:text-slate-100">
                                 Textile & Fabric Quality R&D
                             </Title>
-                            <Tag color="purple" className="font-semibold px-2.5 py-0.5">
-                                {textileProjects.length} Active Projects
-                            </Tag>
+                            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-200 dark:border-purple-900">
+                                {textileProjects.length} ACTIVE PROJECTS
+                            </span>
                         </div>
-                        <Text type="secondary" className="text-sm">
-                            Computer vision fabric weave verification, broken pick detection, yarn density distribution, and digital certification.
+                        <Text type="secondary" className="text-xs text-slate-500 dark:text-slate-400">
+                            Computer vision fabric weave verification, broken pick detection, yarn density distribution, and digital certification
                         </Text>
                     </div>
 
@@ -152,9 +180,9 @@ export default function TextileRD() {
                         <Button
                             type="primary"
                             icon={<PlusOutlined />}
-                            size="large"
+                            size="middle"
                             onClick={() => navigate('/app/projects/new')}
-                            style={{ background: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)' }}
+                            className="bg-purple-600 hover:bg-purple-700 text-xs font-medium"
                         >
                             New Textile Project
                         </Button>
@@ -166,7 +194,7 @@ export default function TextileRD() {
                     <StatCard
                         title="Textile Projects"
                         value={stats.total}
-                        color="#722ed1"
+                        color="#7c3aed"
                         icon="experiment"
                         change="+18%"
                         trend="up"
@@ -174,7 +202,7 @@ export default function TextileRD() {
                     <StatCard
                         title="Active Weave Scans"
                         value={stats.inProgress}
-                        color="#faad14"
+                        color="#f59e0b"
                         icon="clock"
                         change="Running"
                         trend="up"
@@ -182,15 +210,15 @@ export default function TextileRD() {
                     <StatCard
                         title="Passed Quality Inspection"
                         value={stats.completed}
-                        color="#52c41a"
+                        color="#10b981"
                         icon="safety"
                         change="Cleared"
                         trend="up"
                     />
                     <StatCard
-                        title="Certificates Minted"
+                        title="Certificates Issued"
                         value={stats.certified}
-                        color="#eb2f96"
+                        color="#ec4899"
                         icon="safety"
                         change="Issued"
                         trend="up"
@@ -200,19 +228,20 @@ export default function TextileRD() {
                 {/* Table */}
                 <Card
                     bordered={false}
-                    className="shadow-sm"
                     style={{
-                        background: isDark ? '#141414' : '#ffffff',
-                        borderColor: isDark ? '#303030' : '#f0f0f0',
-                        borderRadius: 16,
+                        borderRadius: 8,
+                        background: isDark ? '#0F1726' : '#ffffff',
+                        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                        boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                     }}
+                    styles={{ body: { padding: '16px 0 0 0' } }}
                     title={
                         <div className="py-2">
-                            <Title level={4} style={{ margin: 0 }}>
+                            <Title level={5} style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
                                 Textile Specimen Portfolio
                             </Title>
                             <Text type="secondary" className="text-xs">
-                                Filtered catalog of woven, knitted, and composite fabric quality analyses.
+                                Filtered catalog of woven, knitted, and composite fabric quality analyses
                             </Text>
                         </div>
                     }
@@ -221,11 +250,14 @@ export default function TextileRD() {
                         columns={columns}
                         dataSource={textileProjects}
                         rowKey="id"
+                        loading={isLoading}
                         pagination={{ pageSize: 8 }}
                         className="overflow-x-auto"
+                        size="middle"
                     />
                 </Card>
             </div>
         </ErrorBoundary>
     );
 }
+

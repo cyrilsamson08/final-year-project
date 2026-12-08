@@ -1,4 +1,4 @@
-﻿import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, Typography, Button, Steps, Breadcrumb, Tag, List, Divider, Space } from 'antd';
 import { HomeOutlined, SafetyCertificateOutlined, CodeSandboxOutlined, CopyOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
@@ -42,10 +42,10 @@ export default function Recommendations() {
             <div className="max-w-5xl mx-auto pb-10">
                 <Breadcrumb
                     items={[
-                        { href: '/app', title: <HomeOutlined /> },
-                        { href: '/app/projects', title: 'Projects' },
-                        { title: project.projectId },
-                        { title: 'Recommendations' },
+                        { title: <Link to="/app" className="text-slate-500 hover:text-slate-800 dark:text-slate-400"><HomeOutlined className="mr-1" /> Home</Link> },
+                        { title: <Link to="/app/projects" className="text-slate-500 hover:text-slate-800 dark:text-slate-400">Projects</Link> },
+                        { title: <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{project.projectId}</span> },
+                        { title: <span className="font-semibold text-slate-800 dark:text-slate-200">Recommendations</span> },
                     ]}
                     className="mb-6"
                 />
@@ -80,15 +80,16 @@ export default function Recommendations() {
                     <Card
                         bordered={false}
                         style={{
-                            borderRadius: 16,
-                            background: isDark ? '#1f1f1f' : '#ffffff',
-                            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.05)',
+                            borderRadius: 12,
+                            background: isDark ? '#0F1726' : '#ffffff',
+                            border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.4)' : '0 4px 20px rgba(0,0,0,0.05)',
                         }}
-                        bodyStyle={{ padding: 0 }}
+                        styles={{ body: { padding: 0 } }}
                     >
                         <div className="grid grid-cols-1 md:grid-cols-3">
 
-                            <div className="col-span-2 p-8 border-b md:border-b-0 md:border-r border-gray-200 dark:border-[#303030]">
+                            <div className="col-span-2 p-8 border-b md:border-b-0 md:border-r border-gray-200 dark:border-slate-800">
                                 <div className="flex items-center gap-2 mb-6">
                                     <SafetyCertificateOutlined className="text-xl text-blue-500" />
                                     <Title level={4} style={{ margin: 0 }}>Resolution Protocols</Title>
@@ -98,18 +99,18 @@ export default function Recommendations() {
                                     itemLayout="horizontal"
                                     dataSource={recommendations}
                                     renderItem={(item, index) => (
-                                        <List.Item className="border-b border-gray-100 dark:border-[#303030] last:border-0 py-6">
+                                        <List.Item className="border-b border-gray-100 dark:border-slate-800/80 last:border-0 py-6">
                                             <List.Item.Meta
                                                 title={
-                                                    <div className="flex items-center gap-3 mb-2">
-                                                        <span className="flex-shrink-0 w-6 h-6 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center font-bold text-xs">{index + 1}</span>
-                                                        <Text strong className="text-lg">{item.title}</Text>
+                                                    <div className="flex items-center gap-3 mb-2 flex-wrap">
+                                                        <span className="flex-shrink-0 w-6 h-6 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">{index + 1}</span>
+                                                        <Text strong className="text-base text-slate-900 dark:text-slate-100">{item.title}</Text>
                                                         <Tag color={getPriorityColor(item.priority)}>{item.priority} Priority</Tag>
                                                         <Tag>{item.type}</Tag>
                                                     </div>
                                                 }
                                                 description={
-                                                    <Paragraph className="pl-9 text-base whitespace-pre-line text-gray-600 dark:text-gray-400">
+                                                    <Paragraph className="pl-9 text-sm leading-relaxed whitespace-pre-line text-slate-600 dark:text-slate-400">
                                                         {item.desc}
                                                     </Paragraph>
                                                 }
@@ -120,7 +121,7 @@ export default function Recommendations() {
                             </div>
 
                             {/* Sidebar Action Center */}
-                            <div className="p-8 bg-gray-50 dark:bg-[#141414]">
+                            <div className="p-8 bg-slate-50 dark:bg-[#0B1120]">
                                 <Title level={5} className="mb-6">Export & Sync Pipeline</Title>
 
                                 <div className="space-y-4">
@@ -137,23 +138,23 @@ export default function Recommendations() {
                                     </Button>
                                 </div>
 
-                                <Divider />
+                                <Divider style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0' }} />
 
                                 <div>
                                     <Text type="secondary" className="block text-xs uppercase tracking-wider mb-2">Confidence Score</Text>
-                                    <div className="flex items-end gap-2 text-green-500">
+                                    <div className="flex items-end gap-2 text-emerald-500">
                                         <span className="text-4xl font-light">94.8</span>
                                         <span className="font-bold pb-1">%</span>
                                     </div>
-                                    <Text className="text-xs text-gray-400 mt-2 block">
+                                    <Text className="text-xs text-slate-400 dark:text-slate-500 mt-2 block">
                                         Based on AI-weighted accuracy between visual scan data and historical parameters.
                                     </Text>
                                 </div>
                             </div>
 
                         </div>
-                    </Card >
-                </motion.div >
+                    </Card>
+                </motion.div>
             </div >
         </ErrorBoundary >
     );

@@ -1,10 +1,10 @@
-﻿// ============================================
-// Create New Project Page
+// ============================================
+// Create New Project Page — IVD-APS Wizard
 // ============================================
 import { Typography, Steps, Breadcrumb, Card } from 'antd';
 import { HomeOutlined, DatabaseOutlined, ClusterOutlined, FileImageOutlined, CheckSquareOutlined } from '@ant-design/icons';
 import { useTheme } from '@contexts/ThemeContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 
 import { useProjectWizard } from '@hooks/useProjectWizard';
 import StepDetails from './StepDetails';
@@ -27,23 +27,28 @@ export default function NewProject() {
     ];
 
     return (
-        <div className="max-w-6xl mx-auto pb-8">
+        <div className="max-w-6xl mx-auto pb-8 space-y-6">
             {/* Page Header */}
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 pt-1">
                 <div>
                     <Breadcrumb
                         items={[
-                            { title: <Link to="/app"><HomeOutlined /></Link> },
-                            { title: <Link to="/app/projects">Projects</Link> },
-                            { title: 'New Project' },
+                            { title: <Link to="/app" className="text-slate-500"><HomeOutlined className="mr-1" /> Home</Link> },
+                            { title: <Link to="/app/projects" className="text-slate-500">Projects</Link> },
+                            { title: <span className="font-semibold text-slate-700 dark:text-slate-300">New Project</span> },
                         ]}
-                        className="mb-2"
+                        className="mb-1.5 text-xs"
                     />
-                    <Title level={2} style={{ margin: 0, fontWeight: 700 }}>
-                        Create AI R&D Project
-                    </Title>
-                    <Text type="secondary">
-                        Initialize a new domain-specific engineering or textile analysis workspace.
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                        <Title level={3} style={{ margin: 0, fontWeight: 700, fontSize: '20px' }} className="text-slate-900 dark:text-slate-100">
+                            Create Inspection Project
+                        </Title>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
+                            WIZARD
+                        </span>
+                    </div>
+                    <Text type="secondary" className="text-xs text-slate-500 dark:text-slate-400">
+                        Initialize a new domain-specific engineering or textile vision inspection project
                     </Text>
                 </div>
             </div>
@@ -51,36 +56,37 @@ export default function NewProject() {
             {/* Main Container */}
             <Card
                 bordered={false}
-                className="w-full relative overflow-hidden"
                 style={{
-                    borderRadius: 20,
-                    background: isDark ? '#141414' : '#ffffff',
-                    boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.05)',
+                    borderRadius: 8,
+                    background: isDark ? '#0F1726' : '#ffffff',
+                    border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+                    boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.04)',
                 }}
-                bodyStyle={{ padding: '0px' }}
+                styles={{ body: { padding: '0px' } }}
             >
                 <div className="flex flex-col lg:flex-row">
-
                     {/* Left Panel - Vertical Steps Menu */}
                     <div
-                        className="lg:w-72 p-6 lg:p-8 flex-shrink-0"
+                        className="lg:w-64 p-5 lg:p-6 flex-shrink-0"
                         style={{
                             background: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc',
-                            borderRight: `1px solid ${isDark ? '#303030' : '#f0f0f0'}`
+                            borderRight: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0'
                         }}
                     >
-                        <Title level={5} className="mb-8">Pipeline Initialization</Title>
+                        <Title level={5} style={{ margin: '0 0 16px 0', fontSize: 13, fontWeight: 600 }}>
+                            Pipeline Setup Steps
+                        </Title>
                         <Steps
                             direction="vertical"
                             current={wizard.currentStep}
                             items={stepItems}
-                            className="mt-4"
+                            className="mt-2"
                             size="small"
                         />
                     </div>
 
                     {/* Right Panel - Step Content */}
-                    <div className="flex-1 p-6 lg:p-10 min-h-[500px]">
+                    <div className="flex-1 p-5 lg:p-8 min-h-[480px]">
                         <AnimatePresence mode="wait">
                             {wizard.currentStep === 0 && (
                                 <StepDetails key="details" initialData={wizard.formData} onNext={wizard.nextStep} />
@@ -96,9 +102,9 @@ export default function NewProject() {
                             )}
                         </AnimatePresence>
                     </div>
-
                 </div>
-            </Card >
-        </div >
+            </Card>
+        </div>
     );
 }
+

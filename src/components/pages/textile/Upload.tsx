@@ -1,4 +1,7 @@
-﻿// Page: TextileUpload
-// Implementation coming in Module build phase.
-export default function TextileUpload() { return null; }
+// ============================================
+// Textile Specimen Upload — Reusing Unified Upload Pipeline
+// ============================================
+import Upload from '@pages/engineering/Upload';
+
+export default Upload;
 

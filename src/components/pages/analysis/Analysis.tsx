@@ -1,5 +1,5 @@
-﻿import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, Typography, Button, Steps, Breadcrumb, Skeleton, Tag, Progress } from 'antd';
 import { HomeOutlined, ApiOutlined, PartitionOutlined, CheckCircleFilled } from '@ant-design/icons';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -7,14 +7,14 @@ import { useTheme } from '@contexts/ThemeContext';
 import { useProjectStore } from '@store/projectStore';
 import ErrorBoundary from '@components/common/ErrorBoundary';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 
 export default function Analysis() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { isDark } = useTheme();
     const { projects } = useProjectStore();
-    const project = projects.find(p => p.id === id);
+    const project = (id ? projects.find(p => p.id === id || p.projectId === id) : projects[0]) || projects[0];
 
     const [loadingPhase, setLoadingPhase] = useState(0); // 0: connecting, 1: streaming, 2: complete
     const [streamedText, setStreamedText] = useState('');
@@ -49,17 +49,19 @@ export default function Analysis() {
             clearTimeout(connectingTimer);
             clearInterval(streamInterval);
         };
-    }, [loadingPhase]);
+    }, [loadingPhase, fullText]);
 
     if (!project) return <div className="p-8 text-center"><Text>Project not found</Text></div>;
+
+    const targetProjectId = project.id || id || '';
 
     return (
         <ErrorBoundary>
             <div className="max-w-5xl mx-auto pb-10">
                 <Breadcrumb
                     items={[
-                        { href: '/app', title: <HomeOutlined /> },
-                        { href: '/app/projects', title: 'Projects' },
+                        { title: <Link to="/app"><HomeOutlined className="mr-1" /> Home</Link> },
+                        { title: <Link to="/app/projects">Projects</Link> },
                         { title: project.projectId },
                         { title: 'AI Analysis' },
                     ]}
@@ -68,12 +70,12 @@ export default function Analysis() {
 
                 <div className="flex justify-between items-end mb-6">
                     <div>
-                        <Title level={2} style={{ margin: 0 }}>Gemini Subsystem Analysis</Title>
+                        <Title level={2} style={{ margin: 0, fontWeight: 700 }}>Gemini Subsystem Analysis</Title>
                         <Text type="secondary">Initial large-language-model topographical interpretation of uploaded materials.</Text>
                     </div>
                     {loadingPhase === 2 && (
-                        <Button type="primary" onClick={() => navigate(`/app/projects/${id}/faults`)}>
-                            Continue to OpenCV Fault Detection
+                        <Button type="primary" onClick={() => navigate(`/app/projects/${targetProjectId}/analysis`)}>
+                            Continue to Full Analysis Pipeline
                         </Button>
                     )}
                 </div>
@@ -93,15 +95,15 @@ export default function Analysis() {
                     {/* Main Console Output */}
                     <div className="lg:col-span-2">
                         <Card
-                            bordered={false}
+                            bordered
+                            className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                             style={{
-                                borderRadius: 16,
-                                background: isDark ? '#141414' : '#fafafa',
-                                border: `1px solid ${isDark ? '#303030' : '#e8e8e8'}`,
+                                borderRadius: 8,
+                                background: isDark ? '#0F1726' : '#ffffff',
                                 minHeight: 400
                             }}
                         >
-                            <div className="flex items-center gap-2 mb-6 pb-4 border-b border-gray-200 dark:border-[#303030]">
+                            <div className="flex items-center gap-2 mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
                                 <ApiOutlined className={`text-xl ${loadingPhase < 2 ? 'text-blue-500 animate-pulse' : 'text-green-500'}`} />
                                 <Text strong className="tracking-widest uppercase text-xs">Gemini 2.5 Pro Vision Pipeline</Text>
                                 {loadingPhase === 2 && <Tag color="green" className="ml-auto">Analysis Complete</Tag>}
@@ -130,11 +132,11 @@ export default function Analysis() {
                     {/* Quick Metrics */}
                     <div className="space-y-6">
                         <Card
-                            bordered={false}
+                            bordered
+                            className="shadow-sm rounded-md border-slate-200 dark:border-slate-800"
                             style={{
-                                borderRadius: 16,
-                                background: isDark ? '#1f1f1f' : '#ffffff',
-                                boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.05)',
+                                borderRadius: 8,
+                                background: isDark ? '#0F1726' : '#ffffff',
                             }}
                         >
                             <Title level={5} className="flex items-center gap-2 mb-6">
@@ -180,8 +182,8 @@ export default function Analysis() {
                             </motion.div>
                         )}
                     </div>
-                </div >
-            </div >
-        </ErrorBoundary >
+                </div>
+            </div>
+        </ErrorBoundary>
     );
 }
